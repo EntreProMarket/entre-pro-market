@@ -8,6 +8,8 @@ import { SocialLinks } from "../../components/SocialIcons";
 import ZoomableLightbox from "../../components/ZoomableLightbox";
 import LinkedText from "../../components/LinkedText";
 import { isPaidAccount } from "../../lib/linkRules";
+import ReportButton from "../../components/ReportButton";
+import BlockButton from "../../components/BlockButton";
 
 // Rotates display order on each page visit (Fisher-Yates) — same idea as
 // vendor listing rotation, applied to Portfolio order.
@@ -227,6 +229,13 @@ export default function OrganizerPublicProfile() {
 
       <h1 style={{ marginBottom: 4 }}>{organizer.organizer_name || "Organizer"}</h1>
       <p style={{ color: "#777", marginBottom: 16 }}>@{organizer.handle}</p>
+
+      {viewerProfile && !isOwner && !viewerProfile.is_admin && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
+          <ReportButton targetType="profile" targetId={organizer.id} targetUserId={organizer.id} targetName={organizer.organizer_name || "Organizer"} />
+          <BlockButton targetUserId={organizer.id} targetName={organizer.organizer_name || "this organizer"} />
+        </div>
+      )}
 
       {products.length > 0 && (
         <div style={{ display: "flex", borderBottom: "2px solid #eee", marginBottom: 20 }}>
