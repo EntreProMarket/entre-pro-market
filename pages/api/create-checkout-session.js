@@ -26,6 +26,10 @@ export default async function handler(req, res) {
   }
 
   try {
+    // ── Initialize Stripe inside handler so env var is always available ──
+    const Stripe = require("stripe");
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
     // A vendor cannot buy an organizer plan (or the other way round)
     const supabaseAdmin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -33,7 +37,7 @@ export default async function handler(req, res) {
     );
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("role")
+      .select("role, stripe_customer_id")
       .eq("id", userId)
       .maybeSingle();
     if (!profile) {
@@ -43,9 +47,14 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: `You are already registered as a ${profile.role} and cannot buy ${plan.role} plans.` });
     }
 
-    // ── Initialize Stripe inside handler so env var is always available ──
-    const Stripe = require("stripe");
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    // Someone who already has a running subscription must not start a second one (they would be billed twice).
+    if (profile.stripe_customer_id) {
+      const subs = await stripe.subscriptions.list({ customer: profile.stripe_customer_id, status: "all", limit: 10 });
+      const running = subs.data.some((sub) => ["active", "trialing", "past_due"].includes(sub.status));
+      if (running) {
+        return res.status(400).json({ error: "You already have an active plan. Plan changes are being added soon. Until then, please contact support to switch plans." });
+      }
+    }
 
     // The checkout mode must match the price: monthly prices are subscriptions, one-time prices are payments.
     const price = await stripe.prices.retrieve(priceId);
