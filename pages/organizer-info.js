@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "../lib/supabaseClient";
 
+// The "first month free" banner is hidden for now. Only switch this to true AFTER Stripe's checkout really gives the free month.
+const SHOW_PROMO = false;
+
 export default function OrganizerInfo() {
   const router = useRouter();
   const [plans, setPlans] = useState([]);
@@ -155,11 +158,13 @@ export default function OrganizerInfo() {
         </div>
       )}
 
-      <div style={{ backgroundColor: "#f9ffe8", border: "1px solid #AABB23", borderRadius: 10, padding: "14px 20px", marginBottom: 32, textAlign: "center" }}>
-        <p style={{ margin: 0, color: "#888B00", fontWeight: "bold" }}>
-          🎉 Launch Special — First month free on any plan!
-        </p>
-      </div>
+      {SHOW_PROMO && (
+        <div style={{ backgroundColor: "#f9ffe8", border: "1px solid #AABB23", borderRadius: 10, padding: "14px 20px", marginBottom: 32, textAlign: "center" }}>
+          <p style={{ margin: 0, color: "#888B00", fontWeight: "bold" }}>
+            🎉 Launch Special — First month free on any plan!
+          </p>
+        </div>
+      )}
 
       <div style={{ backgroundColor: "#f8f9fa", border: "1px solid #eee", borderRadius: 10, padding: "14px 20px", marginBottom: 24, fontSize: 13, color: "#666", textAlign: "center" }}>
         💡 All plans include access to the vendor marketplace. Your plan determines how many vendors you can contact per month.
