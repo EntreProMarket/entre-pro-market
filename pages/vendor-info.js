@@ -13,11 +13,13 @@ export default function VendorInfo() {
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState(null);
   const [userTier, setUserTier] = useState(null);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       const { data: userData } = await supabase.auth.getUser();
       const user = userData?.user;
+      setLoggedIn(!!user);
       if (user) {
         const { data: profile } = await supabase.from("profiles").select("role, account_type").eq("id", user.id).single();
         setUserRole(profile?.role || null);
@@ -56,9 +58,17 @@ export default function VendorInfo() {
         body: JSON.stringify({ priceId, userId: user.id, role: "vendor", tier, mode: "subscription" }),
       });
       const data = await response.json();
-      if (data.url) { window.location.href = data.url; }
+      if (data.url) { window.location.replace(data.url); }
       else { alert("Error starting checkout: " + data.error); }
     } catch (err) { alert("Checkout error: " + err.message); }
+  };
+
+  // Back goes to a real place (works even after an email link, when there is no earlier page)
+  const goBack = () => {
+    if (userRole === "vendor") router.push("/vendor-dashboard");
+    else if (userRole === "organizer") router.push("/organizer-dashboard");
+    else if (loggedIn) router.push("/marketplace");
+    else router.push("/");
   };
 
   const tierStyles = {
@@ -126,7 +136,7 @@ export default function VendorInfo() {
       )}
 
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 40 }}>
-        <button onClick={() => router.back()} style={{ padding: "10px 20px", backgroundColor: "#ccc", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold" }}>← Back</button>
+        <button onClick={goBack} style={{ padding: "10px 20px", backgroundColor: "#ccc", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold" }}>← Back</button>
       </div>
     </div>
   );
