@@ -8,6 +8,8 @@ import { SocialLinks } from "../../components/SocialIcons";
 import ZoomableLightbox from "../../components/ZoomableLightbox";
 import LinkedText from "../../components/LinkedText";
 import { isPaidAccount } from "../../lib/linkRules";
+import ReportButton from "../../components/ReportButton";
+import BlockButton from "../../components/BlockButton";
 
 // Rotates display order on each page visit (Fisher-Yates) — same idea as
 // vendor listing rotation, applied to Portfolio and Shop product order.
@@ -223,6 +225,13 @@ export default function VendorPublicProfile() {
 
       <h1 style={{ marginBottom: 4 }}>{vendor.business_name}</h1>
       <p style={{ color: "#777", marginBottom: 16 }}>@{vendor.handle}</p>
+
+      {viewerProfile && !isOwner && !viewerProfile.is_admin && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
+          <ReportButton targetType="profile" targetId={vendor.id} targetUserId={vendor.id} targetName={vendor.business_name} />
+          <BlockButton targetUserId={vendor.id} targetName={vendor.business_name} />
+        </div>
+      )}
 
       <div style={{ display: "flex", borderBottom: "2px solid #eee", marginBottom: 20 }}>
         <button onClick={() => switchTab("profile")} style={{ padding: "10px 20px", border: "none", borderBottom: activeTab === "profile" ? "3px solid #701890" : "3px solid transparent", backgroundColor: "transparent", color: activeTab === "profile" ? "#701890" : "#666", fontWeight: activeTab === "profile" ? "bold" : "normal", cursor: "pointer", fontSize: 14 }}>📋 Profile</button>
