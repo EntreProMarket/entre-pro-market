@@ -103,7 +103,7 @@ export default function OrganizerInfo() {
 
       const data = await response.json();
       if (data.url) {
-        window.location.href = data.url;
+        window.location.replace(data.url);
         return;
       }
       setErrorMsg("Could not start checkout: " + (data.error || "unknown error"));
