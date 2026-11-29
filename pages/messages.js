@@ -6,6 +6,7 @@ import DashboardLayout from "../components/DashboardLayout";
 import LinkedText from "../components/LinkedText";
 import AddLinkButton, { LinksInfoTip } from "../components/AddLinkButton";
 import HelpTip from "../components/HelpTip";
+import BlockButton from "../components/BlockButton";
 import SelectedLinkChip from "../components/SelectedLinkChip";
 import { canShareContactInfo, stripLinksAndPhones, countLinks, markdownToPlain, isPaidAccount, PURCHASE_CONTACT_DAYS } from "../lib/linkRules";
 
@@ -47,10 +48,12 @@ export default function Messages() {
   // true when the buyer and seller have a paid order between them in the last 30 days
   const [purchaseOk, setPurchaseOk] = useState(false);
   const [composeNotice, setComposeNotice] = useState("");
+  const [iBlocked, setIBlocked] = useState(false);
 
   useEffect(() => { loadProfile(); }, []);
   useEffect(() => { if (activeConvo) { loadMessages(activeConvo); loadPartner(activeConvo); } }, [activeConvo]);
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => { setIBlocked(false); }, [activeConvo]);
   useEffect(() => { if (to && profile) setActiveConvo(to); }, [to, profile]);
 
   const loadProfile = async () => {
@@ -168,6 +171,9 @@ export default function Messages() {
       await loadMessages(activeConvo);
       await loadConversations(userId);
       if (profile?.role === "organizer" && rules?.vendorLimit) setVendorContactCount(c => c + contactsThisMessage);
+    } else {
+      setComposeNotice("This message couldn't be sent. You may not be able to message this person right now.");
+      setTimeout(() => setComposeNotice(""), 6000);
     }
     setSending(false);
   };
@@ -314,6 +320,7 @@ export default function Messages() {
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {activePartner?.handle && <button onClick={() => router.push(`/${activePartner.role}/${activePartner.handle}`)} style={{ padding: "8px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontSize: 13, fontWeight: "bold" }}>View Profile</button>}
+                {activeConvo && <BlockButton targetUserId={activeConvo} targetName={getName(activePartner)} onChange={setIBlocked} />}
                 {rules.canSaveContacts && <button onClick={async () => {
                   const { data: userData } = await supabase.auth.getUser();
                   const { error } = await supabase.from("saved_contacts").upsert({ user_id: userData?.user?.id, contact_id: activeConvo });
@@ -349,7 +356,11 @@ export default function Messages() {
               <div ref={messagesEndRef} />
             </div>
 
-            {canMessagePartner(activePartner) ? (
+            {iBlocked ? (
+              <div style={{ padding: 16, backgroundColor: "#f9f9f9", borderTop: "1px solid #eee", textAlign: "center", color: "#666", fontSize: 13 }}>
+                🚫 You blocked this account, so you can't message each other. Tap <strong>Unblock</strong> at the top to talk again.
+              </div>
+            ) : canMessagePartner(activePartner) ? (
               <div style={{ padding: "12px 16px", borderTop: "1px solid #eee" }}>
                 <p style={{ margin: "0 0 6px", fontSize: 11, color: "#aaa" }}>Enter = new line · Shift+Enter = send</p>
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
