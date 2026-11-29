@@ -289,7 +289,7 @@ export default function Home() {
           <img src="/logo-circle.png" alt="EntreProMarket" style={{ width: 120, height: 120, objectFit: "contain", borderRadius: "50%", marginBottom: 12 }} />
           <h1 style={{ margin: "0 0 8px", fontSize: 22, color: "#111" }}>🎉 Your account is ready!</h1>
           <p style={{ margin: "0 0 24px", color: "#666", fontSize: 14 }}>
-            Welcome! Your free account is ready. What would you like to do first?
+            Welcome! Your account is ready. What would you like to do first?
           </p>
           <button onClick={() => finishWelcome("vendor")}
             style={{ display: "block", width: "100%", padding: "13px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 10, fontWeight: "bold", fontSize: 15, cursor: "pointer", marginBottom: 10 }}>
