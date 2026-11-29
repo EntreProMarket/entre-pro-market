@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "../lib/supabaseClient";
 
+// The "first month free" banner is hidden for now. Only switch this to true AFTER Stripe's checkout really gives the free month.
+const SHOW_PROMO = false;
+
 export default function VendorInfo() {
   const router = useRouter();
   const [plans, setPlans] = useState([]);
@@ -80,9 +83,11 @@ export default function VendorInfo() {
         </div>
       )}
 
-      <div style={{ backgroundColor: "#f3e8ff", border: "1px solid #701890", borderRadius: 10, padding: "14px 20px", marginBottom: 32, textAlign: "center" }}>
-        <p style={{ margin: 0, color: "#701890", fontWeight: "bold" }}>🎉 Launch Special — First month free on any paid plan!</p>
-      </div>
+      {SHOW_PROMO && (
+        <div style={{ backgroundColor: "#f3e8ff", border: "1px solid #701890", borderRadius: 10, padding: "14px 20px", marginBottom: 32, textAlign: "center" }}>
+          <p style={{ margin: 0, color: "#701890", fontWeight: "bold" }}>🎉 Launch Special — First month free on any paid plan!</p>
+        </div>
+      )}
 
       {loading ? <p style={{ textAlign: "center", color: "#888" }}>Loading plans...</p> : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20, marginBottom: 40 }}>
