@@ -20,6 +20,7 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [ads, setAds] = useState([]);
   const [reports, setReports] = useState([]);
+  const [reportTargets, setReportTargets] = useState({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [adminId, setAdminId] = useState(null);
@@ -74,6 +75,11 @@ export default function AdminDashboard() {
     setAds(adsData || []);
     const { data: reportsData } = await supabase.from("reports").select("*, reporter:reporter_id(business_name, organizer_name, handle), message:message_id(content, sender_id, recipient_id)").order("created_at", { ascending: false });
     setReports(reportsData || []);
+    const targetIds = [...new Set((reportsData || []).map(r => r.target_user_id).filter(Boolean))];
+    if (targetIds.length) {
+      const { data: tps } = await supabase.from("profiles").select("id, role, business_name, organizer_name, handle").in("id", targetIds);
+      setReportTargets(Object.fromEntries((tps || []).map(p => [p.id, p])));
+    }
     const { data: settingsData } = await supabase.from("app_settings").select("*");
     if (settingsData?.length) { const m = {}; settingsData.forEach(s => { m[s.key] = s.value; }); setLimits(prev => ({ ...prev, ...m })); }
   };
@@ -593,11 +599,23 @@ export default function AdminDashboard() {
                 {reports.map(report => (
                   <div key={report.id} style={{ backgroundColor: "white", border: `1px solid ${report.status === "pending" ? "#fca5a5" : "#eee"}`, borderRadius: 10, padding: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-                      <div><strong style={{ fontSize: 14 }}>{report.reporter?.business_name || report.reporter?.organizer_name || "Unknown"} reported a message</strong><p style={{ margin: 0, fontSize: 12, color: "#888" }}>{new Date(report.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p></div>
+                      <div><strong style={{ fontSize: 14 }}>{report.reporter?.business_name || report.reporter?.organizer_name || "Unknown"} reported {report.target_type === "profile" ? "a profile" : report.target_type === "product" ? "a product" : "a message"}</strong><p style={{ margin: 0, fontSize: 12, color: "#888" }}>{new Date(report.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p></div>
                       <span style={{ padding: "4px 10px", borderRadius: 10, fontSize: 11, fontWeight: "bold", backgroundColor: report.status === "pending" ? "#fef2f2" : report.status === "resolved" ? "#f0fdf4" : "#f9ffe8", color: report.status === "pending" ? "#991b1b" : report.status === "resolved" ? "#166534" : "#888B00" }}>{report.status?.toUpperCase()}</span>
                     </div>
                     <div style={{ backgroundColor: "#f9f9f9", borderRadius: 6, padding: "10px 14px", marginBottom: 12 }}>
                       <p style={{ margin: 0, fontSize: 12, color: "#666" }}><strong>Reason:</strong> {report.reason}</p>
+                      {report.details && <p style={{ margin: "8px 0 0", fontSize: 12, color: "#444" }}><strong>Details:</strong> {report.details}</p>}
+                      {report.target_type && report.target_type !== "message" && (() => {
+                        const t = reportTargets[report.target_user_id];
+                        const name = t ? (t.business_name || t.organizer_name || "Unknown") : "Unknown account";
+                        const link = report.target_type === "product" ? `/product/${report.target_id}` : (t?.handle ? `/${t.role}/${t.handle}` : null);
+                        return (
+                          <p style={{ margin: "8px 0 0", fontSize: 12, color: "#444" }}>
+                            <strong>{report.target_type === "product" ? "Seller:" : "Reported:"}</strong> {name}{t?.handle ? ` (@${t.handle})` : ""}
+                            {link && <> — <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: "#701890", fontWeight: "bold" }}>View {report.target_type === "product" ? "product" : "profile"} →</a></>}
+                          </p>
+                        );
+                      })()}
                       {report.message?.content && <p style={{ margin: "8px 0 0", fontSize: 12, color: "#444", fontStyle: "italic" }}>"{report.message.content}"</p>}
                     </div>
                     <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
