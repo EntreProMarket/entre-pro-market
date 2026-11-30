@@ -4,6 +4,7 @@
 // /api/admin-account-action, which checks that the person really is an admin.
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { authHeaders } from "../lib/authFetch";
 
 const FILTERS = ["pending", "reviewed", "resolved", "dismissed", "all"];
 const WARN_TEMPLATE = "Your account or content was reported for possibly breaking our Community Guidelines. Please review them at app.entrepromarket.com/community-guidelines. Further violations may lead to your account being suspended or removed.";
@@ -16,6 +17,7 @@ const ACTION_LABELS = {
   suspend: "Account suspended",
   unsuspend: "Account unsuspended",
   delete: "Account deleted",
+  manual_tier_change: "Plan changed",
 };
 const STATUS_COLORS = {
   pending: { bg: "#fff7ed", fg: "#9a3412" },
@@ -29,6 +31,7 @@ export default function AdminReportsTab() {
   const [people, setPeople] = useState({});
   const [blockCounts, setBlockCounts] = useState({});
   const [logs, setLogs] = useState([]);
+  const [emails, setEmails] = useState({});
   const [filter, setFilter] = useState("pending");
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null); // { id, kind } kind: warn | suspend | unsuspend | delete | history
@@ -58,6 +61,14 @@ export default function AdminReportsTab() {
       setPeople(Object.fromEntries((profs || []).map((p) => [p.id, p])));
     }
 
+    if (ids.length) {
+      try {
+        const emailRes = await fetch("/api/admin-account-action", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "emails", ids }) });
+        const emailData = await emailRes.json();
+        if (emailData.success) setEmails(emailData.emails || {});
+      } catch (e) {}
+    }
+
     const accusedIds = [...new Set(list.map(accusedOf).filter(Boolean))];
     if (accusedIds.length) {
       const { data: blocks } = await supabase.from("blocked_users").select("blocked_id").in("blocked_id", accusedIds);
@@ -75,6 +86,15 @@ export default function AdminReportsTab() {
 
   const nameOf = (p) => (p ? (p.business_name || p.organizer_name || p.handle || "Unnamed account") : "Unknown account");
   const who = (p) => (p ? `${nameOf(p)}${p.handle ? ` (@${p.handle})` : ""}${p.role ? ` · ${p.role}` : ""}` : "Unknown account");
+  const logNote = (l) => {
+    if (l.note) return l.note;
+    if (!l.details) return "";
+    try {
+      const d = typeof l.details === "string" ? JSON.parse(l.details) : l.details;
+      if (d && (d.from || d.to)) return `${d.from || "?"} → ${d.to || "?"}${d.reason ? " — " + d.reason : ""}`;
+      return (d && d.note) || "";
+    } catch (e) { return ""; }
+  };
   const profileLink = (p) => (p && p.handle && p.role ? `/${p.role}/${p.handle}` : null);
 
   const callAction = async (payload) => {
@@ -156,7 +176,7 @@ export default function AdminReportsTab() {
             <div key={l.id} style={{ padding: "8px 0", borderTop: "1px solid #f0f0f0", fontSize: 12, color: "#444" }}>
               <strong>{ACTION_LABELS[l.action] || l.action}</strong>{l.target_name ? ` — ${l.target_name}` : ""}
               <span style={{ color: "#999" }}> · {fmt(l.created_at)}</span>
-              {l.note && <div style={{ color: "#666", marginTop: 2 }}>{l.note}</div>}
+              {logNote(l) && <div style={{ color: "#666", marginTop: 2 }}>{logNote(l)}</div>}
             </div>
           ))}
         </div>
@@ -195,10 +215,12 @@ export default function AdminReportsTab() {
 
                 <p style={{ margin: "6px 0", fontSize: 13 }}>
                   <strong>Reported by:</strong> {reporter ? who(reporter) : (r.reporter_id ? "Unknown account (may be deleted)" : "Unknown")}
+                  {emails[r.reporter_id] && <span style={{ color: "#666" }}> · {emails[r.reporter_id]}</span>}
                   {profileLink(reporter) && <> — <a href={profileLink(reporter)} target="_blank" rel="noopener noreferrer" style={{ color: "#701890", fontWeight: "bold" }}>View profile →</a></>}
                 </p>
                 <p style={{ margin: "6px 0", fontSize: 13 }}>
                   <strong>Reported account:</strong> {accused ? who(accused) : "Unknown account"}
+                  {emails[accusedId] && <span style={{ color: "#666" }}> · {emails[accusedId]}</span>}
                   {suspended && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: "bold", padding: "2px 8px", borderRadius: 10, backgroundColor: "#fee2e2", color: "#991b1b" }}>SUSPENDED</span>}
                   {profileLink(accused) && <> — <a href={profileLink(accused)} target="_blank" rel="noopener noreferrer" style={{ color: "#701890", fontWeight: "bold" }}>View profile →</a></>}
                 </p>
@@ -242,7 +264,7 @@ export default function AdminReportsTab() {
                     {history.length === 0 ? <p style={{ margin: 0, fontSize: 12, color: "#888" }}>No actions logged for this report or account yet.</p> : history.map((l) => (
                       <div key={l.id} style={{ fontSize: 12, color: "#444", padding: "4px 0" }}>
                         <strong>{ACTION_LABELS[l.action] || l.action}</strong> <span style={{ color: "#999" }}>· {fmt(l.created_at)}</span>
-                        {l.note && <div style={{ color: "#666" }}>{l.note}</div>}
+                        {logNote(l) && <div style={{ color: "#666" }}>{logNote(l)}</div>}
                       </div>
                     ))}
                   </div>
