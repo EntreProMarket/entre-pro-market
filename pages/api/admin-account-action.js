@@ -20,7 +20,20 @@ export default async function handler(req, res) {
   if (!adminProfile?.is_admin) return res.status(403).json({ error: "Admins only." });
 
   const { action, reportId, targetUserId, note, message, status, confirm } = req.body || {};
-  const ACTIONS = ["status", "warn", "suspend", "unsuspend", "delete"];
+  // Read-only: look up the email addresses behind some account ids (so Admin can see who is who)
+  if (action === "emails") {
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 100) : [];
+    const emails = {};
+    for (const id of ids) {
+      try {
+        const { data } = await admin.auth.admin.getUserById(id);
+        if (data?.user?.email) emails[id] = data.user.email;
+      } catch (_) {}
+    }
+    return res.status(200).json({ success: true, emails });
+  }
+
+  const ACTIONS = ["status", "warn", "suspend", "unsuspend", "delete", "emails"];
   if (!ACTIONS.includes(action)) return res.status(400).json({ error: "Unknown action." });
 
   const writeLog = async (logAction, targetName, logNote) => {
@@ -31,6 +44,7 @@ export default async function handler(req, res) {
       target_name: targetName || null,
       action: logAction,
       note: logNote || null,
+      details: JSON.stringify({ note: logNote || null, report_id: reportId || null }),
     }]);
     return !error;
   };
