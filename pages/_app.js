@@ -2,6 +2,7 @@ import "cropperjs/dist/cropper.css";
 // pages/_app.js
 // Global 30-minute auto-logout for ALL pages and account types.
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import { supabase } from "../lib/supabaseClient";
 import InstallSteps from "../components/InstallSteps";
 
@@ -270,6 +271,34 @@ function InstallBanner() {
   );
 }
 
+// ── Admin Panel shortcut: shown on every page (except the Admin pages) while an admin is logged in ──
+function AdminShortcut() {
+  const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = async (session) => {
+      const uid = session?.user?.id;
+      if (!uid) { if (!cancelled) setIsAdmin(false); return; }
+      const { data } = await supabase.from("profiles").select("is_admin").eq("id", uid).maybeSingle();
+      if (!cancelled) setIsAdmin(!!data?.is_admin);
+    };
+    supabase.auth.getSession().then(({ data }) => check(data?.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => check(session), 0);
+    });
+    return () => { cancelled = true; listener?.subscription?.unsubscribe(); };
+  }, []);
+
+  if (!isAdmin || router.pathname.indexOf("/admin") === 0) return null;
+  return (
+    <a href="/admin" style={{ position: "fixed", left: 10, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", zIndex: 9000, backgroundColor: "#701890", color: "white", padding: "9px 14px", borderRadius: 20, fontSize: 13, fontWeight: "bold", fontFamily: "sans-serif", textDecoration: "none", boxShadow: "0 2px 10px rgba(0,0,0,0.3)" }}>
+      ⚙️ Admin Panel
+    </a>
+  );
+}
+
 function BfcacheGuard() {
   useEffect(() => {
     const handler = (event) => {
@@ -335,6 +364,7 @@ export default function App({ Component, pageProps }) {
       <BfcacheGuard />
       <Component {...pageProps} />
       <InstallBanner />
+      <AdminShortcut />
     </>
   );
 }
