@@ -1,5 +1,6 @@
 // components/AdminBusinessEmailTab.js
 import { useEffect, useState } from "react";
+import { authHeaders } from "../lib/authFetch";
 import { supabase } from "../lib/supabaseClient";
 
 const BUSINESS_MAILBOXES = ["noreply", "support", "events", "shop", "services"];
@@ -42,7 +43,7 @@ export default function AdminBusinessEmailTab({ adminId }) {
     setSendingBusinessEmail(true); setMessage("");
     try {
       const res = await fetch("/api/send-business-email", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: await authHeaders(),
         body: JSON.stringify({ mailbox: activeMailbox, to: composeTo.trim(), subject: composeSubject.trim(), body: composeBody.trim(), adminId, replyToEmailId: composeReplyId }),
       });
       const data = await res.json();
