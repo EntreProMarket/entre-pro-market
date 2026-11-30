@@ -53,7 +53,7 @@ export default function ImageEditor({ src, aspect = null, onCancel, onDone }) {
     const isHttp = /^https?:/i.test(clean);
     if (isHttp) el.crossOrigin = "anonymous";
     el.onload = () => { if (!cancelled) setImgInfo({ el, nw: el.naturalWidth, nh: el.naturalHeight }); };
-    el.onerror = () => { if (!cancelled) setLoadError("Couldn't load this photo for cropping."); };
+    el.onerror = () => { if (!cancelled) setLoadError("Couldn't open this photo. Try a JPG or PNG (iPhone HEIC photos and very large files can fail), or pick a different photo."); };
     el.src = isHttp ? clean + (clean.includes("?") ? "&" : "?") + "cb=" + Date.now() : clean;
     return () => { cancelled = true; };
   }, [src]);
