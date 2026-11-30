@@ -1,5 +1,6 @@
 // pages/admin.js
 import { useEffect, useState } from "react";
+import { authHeaders } from "../lib/authFetch";
 import { supabase } from "../lib/supabaseClient";
 import { useRouter } from "next/router";
 import AdminShopTab from "../components/AdminShopTab";
@@ -103,7 +104,7 @@ export default function AdminDashboard() {
     if (!downgradeModal) return;
     setDowngrading(true);
     try {
-      const res = await fetch("/api/admin-downgrade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: downgradeModal.userId, newTier: downgradeModal.toTier, reason: downgradeReason, adminId }) });
+      const res = await fetch("/api/admin-downgrade", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId: downgradeModal.userId, newTier: downgradeModal.toTier, reason: downgradeReason, adminId }) });
       const data = await res.json();
       if (data.success) { setUsers(users.map(u => u.id === downgradeModal.userId ? { ...u, account_type: downgradeModal.toTier } : u)); setMessage(`✅ ${downgradeModal.userName} downgraded → ${downgradeModal.toTier}${data.stripeCancelled ? " · Stripe cancelled" : ""}`); }
       else setMessage("❌ Error: " + data.error);
@@ -113,7 +114,7 @@ export default function AdminDashboard() {
 
   const updateUserTier = async (userId, newAccountType) => {
     try {
-      const res = await fetch("/api/admin-update-tier", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, newTier: newAccountType }) });
+      const res = await fetch("/api/admin-update-tier", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId, newTier: newAccountType }) });
       const data = await res.json();
       if (data.success) { setUsers(users.map(u => u.id === userId ? { ...u, account_type: newAccountType } : u)); setMessage("✅ Tier updated!"); }
       else setMessage("❌ Error: " + data.error);
@@ -122,7 +123,7 @@ export default function AdminDashboard() {
 
   const setUserRoleTier = async (userId, role, tier) => {
     try {
-      const res = await fetch("/api/admin-set-role-tier", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, role, tier }) });
+      const res = await fetch("/api/admin-set-role-tier", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId, role, tier }) });
       const data = await res.json();
       if (data.success) {
         setUsers(users.map(u => u.id === userId ? { ...u, role, account_type: tier } : u));
@@ -135,7 +136,7 @@ export default function AdminDashboard() {
     const name = user.business_name || user.organizer_name || user.handle || "this user";
     if (!confirm(`Demote ${name} back to a Public User? This removes their vendor/organizer profile role and tier. This cannot be undone from here.`)) return;
     try {
-      const res = await fetch("/api/admin-demote-to-public", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: user.id }) });
+      const res = await fetch("/api/admin-demote-to-public", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId: user.id }) });
       const data = await res.json();
       if (data.success) {
         setUsers(users.map(u => u.id === user.id ? { ...u, role: null, account_type: null } : u));
@@ -146,7 +147,7 @@ export default function AdminDashboard() {
 
   const suspendUser = async (userId, suspended) => {
     try {
-      const res = await fetch("/api/admin-suspend-user", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, suspended }) });
+      const res = await fetch("/api/admin-suspend-user", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId, suspended }) });
       const data = await res.json();
       if (data.success) { setUsers(users.map(u => u.id === userId ? { ...u, suspended } : u)); setMessage(suspended ? "✅ User suspended" : "✅ User reinstated"); }
       else setMessage("❌ Error: " + data.error);
@@ -156,7 +157,7 @@ export default function AdminDashboard() {
   const viewUserInfo = async (userId) => {
     setUserInfoModal({ loading: true });
     try {
-      const res = await fetch("/api/admin-get-user-info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId }) });
+      const res = await fetch("/api/admin-get-user-info", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId }) });
       const data = await res.json();
       setUserInfoModal(data.success ? data : { error: data.error });
     } catch (err) { setUserInfoModal({ error: err.message }); }
@@ -165,7 +166,7 @@ export default function AdminDashboard() {
   const downloadCSV = async (type, filename) => {
     setExportLoading(type);
     try {
-      const res = await fetch("/api/admin-export-users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type }) });
+      const res = await fetch("/api/admin-export-users", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ type }) });
       const data = await res.json();
       if (!data.success) { setMessage("❌ Export failed: " + data.error); return; }
       const rows = data.rows;
