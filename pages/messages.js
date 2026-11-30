@@ -364,6 +364,9 @@ export default function Messages() {
               <div style={{ padding: "12px 16px", borderTop: "1px solid #eee" }}>
                 <p style={{ margin: "0 0 6px", fontSize: 11, color: "#aaa" }}>Enter = new line · Shift+Enter = send</p>
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                  {profile?.logo_url
+                    ? <img src={profile.logo_url} alt="You" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0, marginBottom: 6 }} />
+                    : <div style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "#701890", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: 14, flexShrink: 0, marginBottom: 6 }}>{(getName(profile) || "?").charAt(0).toUpperCase()}</div>}
                   {/* ── TEXTAREA: Enter=new line, Shift+Enter=send ── */}
                   <textarea
                     ref={composerRef}
