@@ -1,5 +1,6 @@
 // components/AdminOrdersTab.js
 import { useEffect, useState } from "react";
+import { authHeaders } from "../lib/authFetch";
 import { supabase } from "../lib/supabaseClient";
 
 const inputStyle = { display: "block", width: "100%", padding: "10px 12px", borderRadius: 6, border: "1px solid #d1d5db", fontSize: 14, marginBottom: 12, boxSizing: "border-box" };
@@ -38,7 +39,7 @@ export default function AdminOrdersTab({ adminId }) {
   const reviewOrder = async (orderId, decision) => {
     setReviewingOrderId(orderId);
     try {
-      const res = await fetch("/api/review-manual-sale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, decision, adminId }) });
+      const res = await fetch("/api/review-manual-sale", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ orderId, decision, adminId }) });
       const data = await res.json();
       if (data.success) {
         setOrders(orders.map(o => o.id === orderId ? { ...o, proof_status: decision } : o));
