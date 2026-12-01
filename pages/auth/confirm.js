@@ -29,7 +29,7 @@ export default function ConfirmEmail() {
         setDetail(error.message);
         return;
       }
-      router.replace("/?welcome=1");
+      router.replace(type === "recovery" ? "/reset-password" : "/?welcome=1");
     };
     run();
   }, [router]);
