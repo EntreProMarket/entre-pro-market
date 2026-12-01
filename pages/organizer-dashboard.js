@@ -36,14 +36,18 @@ export default function OrganizerDashboard() {
 
   if (loading) return <div style={{ padding: 20 }}>Loading...</div>;
 
-  const tier = profile?.account_type || "basic";
+  // An organizer whose plan has ended (or was removed) has NO plan. They must not be shown as Basic.
+  const rawTier = profile?.account_type;
+  const hasPlan = ["basic", "pro", "elite", "premium"].includes(rawTier);
+  const tier = hasPlan ? rawTier : "none";
   const tierConfig = {
     basic:   { label: "Basic Organizer",  color: "#555",    bg: "#f5f5f5", icon: "💼" },
     pro:     { label: "Pro Organizer",    color: "#701890", bg: "#f3e8ff", icon: "🚀" },
     elite:   { label: "Elite Organizer",  color: "#AABB23", bg: "#f9ffe8", icon: "👑" },
     premium: { label: "Pro Organizer",    color: "#701890", bg: "#f3e8ff", icon: "🚀" },
+    none:    { label: "No active plan",   color: "#cc0000", bg: "#fef2f2", icon: "⚠️" },
   };
-  const { label, color, bg, icon } = tierConfig[tier] || tierConfig.basic;
+  const { label, color, bg, icon } = tierConfig[tier];
   const vendorLimit = tier === "basic" ? 5 : (tier === "pro" || tier === "premium") ? 20 : null;
   const contactsUsed = profile?.contacts_used_this_month || 0;
   const fields = [profile?.organizer_name, profile?.city, profile?.description, profile?.logo_url, profile?.website || profile?.instagram];
@@ -59,6 +63,14 @@ export default function OrganizerDashboard() {
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8, backgroundColor: bg, border: `1px solid ${color}`, borderRadius: 20, padding: "6px 16px", marginBottom: 24 }}>
           <span>{icon}</span><span style={{ color, fontWeight: "bold", fontSize: 14 }}>{label}</span>
         </div>
+
+        {!hasPlan && (
+          <div style={{ backgroundColor: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, padding: "16px 20px", marginBottom: 24 }}>
+            <p style={{ margin: 0, fontWeight: "bold", color: "#991b1b", marginBottom: 8 }}>⚠️ Your plan is not active</p>
+            <p style={{ margin: 0, fontSize: 13, color: "#555", marginBottom: 12 }}>You can't contact vendors until you choose a plan.</p>
+            <button onClick={() => router.push("/organizer-info")} style={{ padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 6, fontWeight: "bold", cursor: "pointer" }}>Choose a Plan</button>
+          </div>
+        )}
 
         {tier === "basic" && (
           <div style={{ backgroundColor: "#f3e8ff", border: "1px solid #701890", borderRadius: 10, padding: "16px 20px", marginBottom: 24 }}>
