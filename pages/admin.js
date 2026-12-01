@@ -93,6 +93,14 @@ export default function AdminDashboard() {
     return [u.business_name, u.organizer_name, u.handle, u.category, u.city, u.state].some(f => f && f.toLowerCase().includes(q));
   };
 
+  // The green/red result banner clears itself after a few seconds, and when you switch tabs
+  useEffect(() => {
+    if (!message) return undefined;
+    const t = setTimeout(() => setMessage(""), 6000);
+    return () => clearTimeout(t);
+  }, [message]);
+  useEffect(() => { setMessage(""); }, [activeTab]);
+
   const PAID_TIERS = ["premium", "featured", "pro", "elite"];
   const handleTierChange = (user, newTier) => {
     if (user.account_type === newTier) return;
