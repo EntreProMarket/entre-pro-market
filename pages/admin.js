@@ -143,7 +143,7 @@ export default function AdminDashboard() {
 
   const demoteToPublic = async (user) => {
     const name = user.business_name || user.organizer_name || user.handle || "this user";
-    if (!confirm(`Demote ${name} back to a Public User? This removes their vendor/organizer profile role and tier. This cannot be undone from here.`)) return;
+    if (!confirm(`Demote ${name} back to a Public User? This removes their vendor/organizer role and plan AND cancels any Stripe subscription they have. Their data or content may be lost, and this cannot be undone from here. Are you sure you want to proceed?`)) return;
     try {
       const res = await fetch("/api/admin-demote-to-public", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ userId: user.id }) });
       const data = await res.json();
