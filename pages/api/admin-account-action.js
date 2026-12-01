@@ -82,7 +82,7 @@ export default async function handler(req, res) {
       if (!(await writeLog("suspend", targetName, note))) return res.status(500).json({ error: "Could not write the log, so nothing was changed." });
       const { error: banError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: "876000h" });
       if (banError) return res.status(500).json({ error: banError.message });
-      await admin.from("profiles").update({ account_status: "suspended", suspended_at: new Date().toISOString(), suspended_reason: note || null }).eq("id", targetUserId);
+      await admin.from("profiles").update({ suspended: true, account_status: "suspended", suspended_at: new Date().toISOString(), suspended_reason: note || null }).eq("id", targetUserId);
       return res.status(200).json({ success: true, message: `${targetName} is suspended. They cannot log in again, and an open session ends within about an hour.` });
     }
 
@@ -90,7 +90,7 @@ export default async function handler(req, res) {
       if (!(await writeLog("unsuspend", targetName, note))) return res.status(500).json({ error: "Could not write the log, so nothing was changed." });
       const { error: unbanError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: "none" });
       if (unbanError) return res.status(500).json({ error: unbanError.message });
-      await admin.from("profiles").update({ account_status: "active", suspended_at: null, suspended_reason: null }).eq("id", targetUserId);
+      await admin.from("profiles").update({ suspended: false, account_status: "active", suspended_at: null, suspended_reason: null }).eq("id", targetUserId);
       return res.status(200).json({ success: true, message: `${targetName} can log in again.` });
     }
 
