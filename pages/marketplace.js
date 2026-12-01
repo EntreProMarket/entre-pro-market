@@ -36,7 +36,8 @@ export default function Marketplace() {
         setUserRole(profileData?.role || null);
         setIsAdmin(profileData?.is_admin === true);
       }
-      const { data } = await supabase.from("profiles").select("id, business_name, category, city, state, description, logo_url, account_type, handle, tags").eq("role", "vendor").not("handle", "is", null).not("business_name", "is", null);
+      // Suspended vendors are hidden from the Marketplace
+      const { data } = await supabase.from("profiles").select("id, business_name, category, city, state, description, logo_url, account_type, handle, tags").eq("role", "vendor").not("handle", "is", null).not("business_name", "is", null).or("suspended.is.null,suspended.eq.false");
       if (data) {
         const sorted = [...shuffle(data.filter(v => v.account_type === "featured")), ...shuffle(data.filter(v => v.account_type === "premium")), ...shuffle(data.filter(v => !["featured","premium"].includes(v.account_type)))];
         setVendors(sorted); setFiltered(sorted);
