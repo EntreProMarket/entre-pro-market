@@ -22,59 +22,98 @@ const WRITE_THROTTLE_MS = 5 * 1000;
 // Now the clock is always CHECKED FIRST (on every touch, on load, on resume, every 15 seconds) and
 // the device is signed out locally even if the network is down.
 function AutoLogout() {
+  const [locked, setLocked] = useState(false);
+
   useEffect(() => {
     let loggingOut = false;
     let lastWrite = 0;
 
     const readLast = () => parseInt(localStorage.getItem(LAST_ACTIVITY_KEY) || "0", 10);
-    const isExpired = () => { const last = readLast(); return !!last && Date.now() - last >= INACTIVITY_MS; };
     const stamp = () => { lastWrite = Date.now(); localStorage.setItem(LAST_ACTIVITY_KEY, String(lastWrite)); };
+
+    // Is a login saved on this device? (checked instantly, without waiting for the network)
+    const hasStoredSession = () => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf("sb-") === 0 && k.slice(-11) === "-auth-token") return true;
+        }
+      } catch (e) { /* ignore */ }
+      return false;
+    };
+    const clearStoredSession = () => {
+      try {
+        const kill = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf("sb-") === 0 && (k.slice(-11) === "-auth-token" || k.slice(-14) === "-code-verifier")) kill.push(k);
+        }
+        kill.forEach((k) => localStorage.removeItem(k));
+      } catch (e) { /* ignore */ }
+    };
+
+    // Expired = the saved clock is 30+ minutes old, OR there is a login but no clock at all (never trust that).
+    const clockExpired = () => {
+      const last = readLast();
+      if (!last) return hasStoredSession();
+      return Date.now() - last >= INACTIVITY_MS;
+    };
+
+    // Cover the screen the instant we know the session is stale, so nothing private is visible while we sign out.
+    const lockIfExpired = () => { if (hasStoredSession() && clockExpired()) setLocked(true); };
 
     const forceLogout = async () => {
       if (loggingOut) return;
       loggingOut = true;
+      setLocked(true);
       try { await supabase.auth.signOut({ scope: "local" }); } catch (e) { /* still continue */ }
+      clearStoredSession(); // even if the sign-out call failed, remove the saved login from this device
       try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (e) { /* ignore */ }
       window.location.replace("/?timeout=1"); // a full reload wipes any account page still on screen
     };
 
     // Returns true if it logged the user out.
     const checkExpired = async () => {
-      if (!isExpired()) return false;
+      if (!clockExpired()) { setLocked(false); return false; }
       let loggedIn = false;
       try { const { data } = await supabase.auth.getSession(); loggedIn = !!data?.session; } catch (e) { loggedIn = true; }
       if (loggedIn) { await forceLogout(); return true; }
       stamp(); // nobody is logged in, so just restart the clock
+      setLocked(false);
       return false;
     };
 
-    // Real activity: check the clock FIRST, only refresh it if the session is still valid.
-    const onActivity = () => {
-      if (isExpired()) { checkExpired(); return; }
+    // Real activity by a real person only. The clock is CHECKED FIRST and only refreshed if the session is still valid.
+    // (Scrolling is deliberately NOT counted: pages that scroll or update by themselves would keep a session alive forever.)
+    const onActivity = (e) => {
+      if (e && e.isTrusted === false) return;
+      if (clockExpired()) { lockIfExpired(); checkExpired(); return; }
       if (Date.now() - lastWrite > WRITE_THROTTLE_MS) stamp();
     };
 
     // On load: check first, then start a fresh clock.
+    lockIfExpired();
     (async () => {
       if (await checkExpired()) return;
-      stamp();
+      if (!readLast()) stamp();
     })();
 
-    const activityEvents = ["pointerdown", "mousemove", "keydown", "touchstart", "click", "scroll"];
-    activityEvents.forEach((e) => window.addEventListener(e, onActivity, { passive: true, capture: true }));
+    const activityEvents = ["pointerdown", "keydown", "touchstart", "click", "wheel"];
+    activityEvents.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true, capture: true }));
 
-    const onResume = () => { if (document.visibilityState === "visible") checkExpired(); };
-    const onPageShow = () => { checkExpired(); };
-    const onCheckRequest = () => { checkExpired(); };
+    const onResume = () => { if (document.visibilityState === "visible") { lockIfExpired(); checkExpired(); } };
+    const onPageShow = () => { lockIfExpired(); checkExpired(); };
+    const onCheckRequest = () => { lockIfExpired(); checkExpired(); };
+    const onTick = () => { lockIfExpired(); checkExpired(); };
     document.addEventListener("visibilitychange", onResume);
     window.addEventListener("focus", onResume);
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("online", onResume);
     window.addEventListener("epm-check-session", onCheckRequest);
-    const interval = setInterval(checkExpired, CHECK_INTERVAL_MS);
+    const interval = setInterval(onTick, CHECK_INTERVAL_MS);
 
     return () => {
-      activityEvents.forEach((e) => window.removeEventListener(e, onActivity, { capture: true }));
+      activityEvents.forEach((ev) => window.removeEventListener(ev, onActivity, { capture: true }));
       document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("focus", onResume);
       window.removeEventListener("pageshow", onPageShow);
@@ -84,6 +123,13 @@ function AutoLogout() {
     };
   }, []);
 
+  if (locked) {
+    return (
+      <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", backgroundColor: "white", zIndex: 2147483647, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "sans-serif", color: "#701890", fontWeight: "bold", textAlign: "center", padding: 20 }}>
+        Your session expired for security. Signing you out...
+      </div>
+    );
+  }
   return null;
 }
 
