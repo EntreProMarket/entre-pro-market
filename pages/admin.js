@@ -27,6 +27,7 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [adminId, setAdminId] = useState(null);
   const [downgradeModal, setDowngradeModal] = useState(null);
+  const [moveModal, setMoveModal] = useState(null);
   const [downgradeReason, setDowngradeReason] = useState("");
   const [downgrading, setDowngrading] = useState(false);
   const [userInfoModal, setUserInfoModal] = useState(null);
@@ -97,7 +98,15 @@ export default function AdminDashboard() {
     if (user.account_type === newTier) return;
     const isDowngrade = PAID_TIERS.includes(user.account_type) && !PAID_TIERS.includes(newTier);
     if (isDowngrade) { setDowngradeModal({ userId: user.id, userName: user.business_name || user.organizer_name || user.handle, fromTier: user.account_type, toTier: newTier }); setDowngradeReason(""); }
-    else updateUserTier(user.id, newTier);
+    else setMoveModal({ kind: "tier", userId: user.id, userName: user.business_name || user.organizer_name || user.handle || "this account", fromTier: user.account_type || "none", toTier: newTier });
+  };
+
+  const confirmMove = async () => {
+    const m = moveModal;
+    if (!m) return;
+    setMoveModal(null);
+    if (m.kind === "role") await setUserRoleTier(m.userId, m.role, m.toTier);
+    else await updateUserTier(m.userId, m.toTier);
   };
 
   const confirmDowngrade = async () => {
@@ -277,6 +286,27 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {moveModal && (
+        <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", backgroundColor: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ backgroundColor: "white", borderRadius: 16, padding: 28, maxWidth: 420, width: "100%" }}>
+            <h3 style={{ margin: "0 0 8px", color: "#b45309" }}>⚠️ Confirm Plan Change</h3>
+            <p style={{ color: "#555", fontSize: 14, margin: "0 0 16px" }}>
+              Changing <strong>{moveModal.userName}</strong> from <strong style={{ color: tierColor(moveModal.fromTier) }}>{moveModal.fromTier}</strong> to <strong style={{ color: tierColor(moveModal.toTier) }}>{moveModal.toTier}</strong>{moveModal.role ? <> as a <strong>{moveModal.role}</strong></> : null}.
+            </p>
+            <div style={{ backgroundColor: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#92400e" }}>
+              🟠 This changes what they can do in the app <strong>right away</strong>. It does <strong>not</strong> change or charge their Stripe subscription. If they are a paying customer, check Stripe so their plan and their bill match.
+            </div>
+            <div style={{ backgroundColor: "#f8f9fa", border: "1px solid #eee", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "#555" }}>
+              Content tied to their current plan may be hidden or lost. Are you sure you want to proceed?
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button onClick={() => setMoveModal(null)} style={{ padding: "10px 20px", backgroundColor: "#ccc", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: "bold" }}>Cancel</button>
+              <button onClick={confirmMove} style={{ padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: "bold" }}>Yes, change plan</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {downgradeModal && (
         <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", backgroundColor: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
           <div style={{ backgroundColor: "white", borderRadius: 16, padding: 28, maxWidth: 420, width: "100%" }}>
@@ -413,7 +443,7 @@ export default function AdminDashboard() {
                                 </>
                               )}
                             </select>
-                            <button onClick={() => setUserRoleTier(user.id, pick.role, pick.tier)} style={{ ...smallBtnStyle, backgroundColor: "#16a34a" }}>⬆️ Upgrade</button>
+                            <button onClick={() => setMoveModal({ kind: "role", userId: user.id, userName: user.business_name || user.organizer_name || user.handle || "this account", fromTier: "public", toTier: pick.tier, role: pick.role })} style={{ ...smallBtnStyle, backgroundColor: "#16a34a" }}>⬆️ Upgrade</button>
                             <button onClick={() => suspendUser(user.id, !user.suspended)} style={{ ...smallBtnStyle, backgroundColor: user.suspended ? "#16a34a" : "#cc0000" }}>{user.suspended ? "Reinstate" : "Suspend"}</button>
                           </div>
                         </td>
