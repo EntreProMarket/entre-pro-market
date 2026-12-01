@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   try {
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("id, role, account_type, is_admin, stripe_customer_id, business_name, organizer_name, handle")
+      .select("*")
       .eq("id", userId)
       .maybeSingle();
     if (!profile) return res.status(404).json({ error: "User not found" });
@@ -48,13 +48,20 @@ export default async function handler(req, res) {
       .eq("id", userId);
     if (error) throw error;
 
-    // Save it in the Admin log (a failed log never blocks the change)
+    // Save it in the Admin log, with a full copy of the profile (a failed log never blocks the change)
     try {
       await supabaseAdmin.from("admin_actions").insert({
         target_user_id: userId,
         target_name: profile.business_name || profile.organizer_name || profile.handle || null,
         action: "manual_tier_change",
-        details: JSON.stringify({ from: profile.account_type || profile.role || "none", to: "public", reason: "Moved to Public User", stripe_subscriptions_cancelled: cancelled }),
+        details: JSON.stringify({
+          from: profile.account_type || profile.role || "none",
+          to: "public",
+          reason: "Moved to Public User",
+          stripe_subscriptions_cancelled: cancelled,
+          // A full copy of the profile as it was BEFORE the change, so nothing is ever lost for good
+          profile_snapshot: profile,
+        }),
       });
     } catch (_) {}
 
