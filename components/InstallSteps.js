@@ -2,6 +2,17 @@
 // Shows the exact steps to put the app on the home screen, for the device the person is using.
 import { useEffect, useState } from "react";
 
+// The Apple "Share" symbol (square with an arrow rising out of it), drawn in line with the text
+function ShareIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-3px", margin: "0 3px" }}>
+      <path d="M12 3v12" />
+      <path d="M8 7l4-4 4 4" />
+      <path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" />
+    </svg>
+  );
+}
+
 export default function InstallSteps() {
   const [env, setEnv] = useState({ platform: "desktop", iosSafari: true });
 
@@ -17,7 +28,7 @@ export default function InstallSteps() {
   let note = null;
   if (env.platform === "ios") {
     steps = [
-      <span key="1">Tap the <strong>Share</strong> button <span style={{ fontSize: 16 }}>⬆️</span> in Safari</span>,
+      <span key="1">Tap the <strong>Share</strong> button <ShareIcon /> in Safari</span>,
       <span key="2">Scroll down and tap <strong>"Add to Home Screen"</strong></span>,
       <span key="3">Tap <strong>"Add"</strong> — the app icon appears on your home screen</span>,
     ];
@@ -31,7 +42,7 @@ export default function InstallSteps() {
     note = "Don't see it? You may be inside Gmail or another app's browser. Tap ⋮ then \"Open in Chrome\", and try again.";
   } else {
     steps = [
-      <span key="1">Look for the <strong>install icon</strong> at the right end of your browser's address bar</span>,
+      <span key="1">Look for the <strong>install icon</strong> <ShareIcon /> at the right end of your browser's address bar</span>,
       <span key="2">Click it, then click <strong>"Install"</strong> — the app opens in its own window</span>,
     ];
     note = "Using Chrome or Edge? You can also open the ⋮ menu and choose \"Install Entre PRO Market\".";
