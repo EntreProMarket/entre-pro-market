@@ -252,9 +252,9 @@ function InstallBanner() {
   if (inviteOpen) {
     return (
       <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", zIndex: 100000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "sans-serif" }}>
-        <div style={{ position: "relative", backgroundColor: "white", borderRadius: 18, padding: "26px 22px 18px", maxWidth: 380, width: "100%", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 10px 40px rgba(0,0,0,0.35)", textAlign: "center" }}>
+        <div style={{ position: "relative", backgroundColor: "white", borderRadius: 18, padding: "26px 22px 18px", maxWidth: 380, width: "100%", maxHeight: "100%", overflowY: "auto", boxShadow: "0 10px 40px rgba(0,0,0,0.35)", textAlign: "center" }}>
           <button onClick={inviteLater} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, background: "none", border: "none", fontSize: 22, color: "#999", cursor: "pointer", lineHeight: 1 }}>✕</button>
-          <img src="/logo-circle.png" alt="Entre PRO Market" style={{ width: 84, height: 84, objectFit: "contain", borderRadius: "50%", marginBottom: 10 }} />
+          <img src="/logo-circle.png" alt="Entre PRO Market" style={{ width: 64, height: 64, objectFit: "contain", borderRadius: "50%", marginBottom: 10 }} />
           <h2 style={{ margin: "0 0 6px", fontSize: 21, color: "#111" }}>📲 Get the Entre PRO Market app</h2>
           <p style={{ margin: "0 0 16px", color: "#666", fontSize: 14 }}>Put us on your home screen in about 10 seconds. It's free — no app store needed.</p>
 
@@ -271,23 +271,24 @@ function InstallBanner() {
             ))}
           </ul>
 
-          {deferredPrompt ? (
-            <button onClick={handleInstall} style={{ display: "block", width: "100%", padding: "14px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16, cursor: "pointer", marginBottom: 12 }}>
-              📲 Add to Home Screen
-            </button>
-          ) : (
-            <>
-              <InstallSteps />
-              <button onClick={inviteInstalled} style={{ display: "block", width: "100%", padding: "13px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 15, cursor: "pointer", marginBottom: 12 }}>
+          {!deferredPrompt && <InstallSteps />}
+
+          {/* The buttons stay pinned at the bottom of the card, so they are always visible */}
+          <div style={{ position: "sticky", bottom: -18, backgroundColor: "white", paddingTop: 10, marginTop: 4 }}>
+            {deferredPrompt ? (
+              <button onClick={handleInstall} style={{ display: "block", width: "100%", padding: "13px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 16, cursor: "pointer", marginBottom: 10 }}>
+                📲 Add to Home Screen
+              </button>
+            ) : (
+              <button onClick={inviteInstalled} style={{ display: "block", width: "100%", padding: "13px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 12, fontWeight: "bold", fontSize: 15, cursor: "pointer", marginBottom: 10 }}>
                 ✅ I've added it — close
               </button>
-            </>
-          )}
-
-          <button onClick={inviteLater} style={{ display: "block", width: "100%", padding: "11px", backgroundColor: "transparent", color: "#701890", border: "1px solid #701890", borderRadius: 12, fontWeight: "bold", fontSize: 14, cursor: "pointer", marginBottom: 10 }}>
-            Maybe later
-          </button>
-          <span onClick={inviteNever} style={{ color: "#999", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Don't show this again</span>
+            )}
+            <button onClick={inviteLater} style={{ display: "block", width: "100%", padding: "11px", backgroundColor: "transparent", color: "#701890", border: "1px solid #701890", borderRadius: 12, fontWeight: "bold", fontSize: 14, cursor: "pointer", marginBottom: 8 }}>
+              Maybe later
+            </button>
+            <span onClick={inviteNever} style={{ display: "inline-block", paddingBottom: 4, color: "#999", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Don't show this again</span>
+          </div>
         </div>
       </div>
     );
