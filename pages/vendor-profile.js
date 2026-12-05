@@ -11,6 +11,7 @@ import { getOrigUrl, baseUrl, tagOrig } from "../components/cropTags";
 import HelpTip from "../components/HelpTip";
 import RichTextArea from "../components/RichTextArea";
 import { stripLinks, stripLinksAndPhones } from "../lib/linkRules";
+import { authHeaders } from "../lib/authFetch";
 
 // One stable preview URL per file. (Making a new one on every render made photos reload and
 // "stick" while you dragged them.)
@@ -432,6 +433,9 @@ const handleSave = async () => {
       setPortfolioPositions(portfolio.map(u => { const parsed = parsePortfolioPos(u); return { position: parsed.position, zoom: parsed.zoom }; }));
       setPortfolioFiles([]); setLogoUrl(finalLogoUrl); setLogoFile(null); setLogoFilePreview(null);
       clearDrafts(PROFILE_DRAFT_KEYS);
+      // Safety net: anyone who saves a vendor profile is a Free Vendor at the very least.
+      // This fixes any account that ended up with a profile but no role. (Organizers are refused by the server and ignored here.)
+      try { await fetch("/api/become-vendor", { method: "POST", headers: await authHeaders() }); } catch (e) { /* ignore */ }
       setMessage("✅ Profile saved!");
       setTimeout(() => router.replace(`/vendor/${handle}`), 1200);
     } catch (err) { setMessage(/unique_handle|handle_key|duplicate key/i.test(err.message || "") ? "❌ That page link name is already taken. Please choose a different one." : "❌ Error: " + err.message); }
