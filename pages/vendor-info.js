@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "../lib/supabaseClient";
+import { authHeaders } from "../lib/authFetch";
 
 // The "first month free" banner is hidden for now. Only switch this to true AFTER Stripe's checkout really gives the free month.
 const SHOW_PROMO = false;
@@ -14,6 +15,7 @@ export default function VendorInfo() {
   const [userRole, setUserRole] = useState(null);
   const [userTier, setUserTier] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -47,7 +49,12 @@ export default function VendorInfo() {
     const user = userData?.user;
     if (!user) { router.push(`/?mode=signup&plan=vendor&tier=${tier}`); return; }
     if (tier === "free") {
-      await supabase.from("profiles").update({ role: "vendor", account_type: "free" }).eq("id", user.id);
+      setErrorMsg("");
+      try {
+        const res = await fetch("/api/become-vendor", { method: "POST", headers: await authHeaders() });
+        const result = await res.json();
+        if (!res.ok || !result.success) { setErrorMsg("We couldn't set up your Free Vendor account: " + (result.error || "unknown error")); return; }
+      } catch (e) { setErrorMsg("We couldn't set up your Free Vendor account: " + e.message); return; }
       router.push("/vendor-profile"); return;
     }
     const priceId = PRICE_IDS[tier];
@@ -96,6 +103,12 @@ export default function VendorInfo() {
       {SHOW_PROMO && (
         <div style={{ backgroundColor: "#f3e8ff", border: "1px solid #701890", borderRadius: 10, padding: "14px 20px", marginBottom: 32, textAlign: "center" }}>
           <p style={{ margin: 0, color: "#701890", fontWeight: "bold" }}>🎉 Launch Special — First month free on any paid plan!</p>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div style={{ backgroundColor: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, padding: "12px 16px", marginBottom: 20, color: "#991b1b", fontSize: 14, fontWeight: "bold" }}>
+          ⚠️ {errorMsg}
         </div>
       )}
 
