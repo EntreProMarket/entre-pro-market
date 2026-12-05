@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "../lib/supabaseClient";
 import InstallSteps from "../components/InstallSteps";
+import { authHeaders } from "../lib/authFetch";
 import LegalLinks from "../components/LegalLinks";
 
 const INSTALL_KEY = "epm_install_invite";
@@ -26,8 +27,18 @@ export default function Home() {
   const [installStep, setInstallStep] = useState("choose");
   // Must be ticked before any account can be created
   const [agreed, setAgreed] = useState(false);
+  const [welcomeError, setWelcomeError] = useState("");
 
   // Sends a logged-in person to the right place. Also makes sure their profile row exists.
+  // Makes the logged-in person a FREE Vendor on the server, and confirms it really saved
+  const becomeVendor = async () => {
+    try {
+      const res = await fetch("/api/become-vendor", { method: "POST", headers: await authHeaders() });
+      const data = await res.json();
+      return !!(res.ok && data.success);
+    } catch (e) { return false; }
+  };
+
   const routeUser = async (user) => {
     let { data: profile } = await supabase.from("profiles").select("role, is_admin").eq("id", user.id).maybeSingle();
     if (!profile) {
@@ -47,9 +58,17 @@ export default function Home() {
       try { await supabase.auth.updateUser({ data: { signup_intent: null, welcome_seen: true } }); } catch (e) {}
     };
     if (meta.signup_intent === "vendor") {
-      const { error: roleError } = await supabase.from("profiles").update({ role: "vendor", account_type: "free" }).eq("id", user.id);
-      if (!roleError) await forgetIntent();
-      router.replace("/vendor-profile");
+      const ok = await becomeVendor();
+      if (ok) {
+        await forgetIntent();
+        router.replace("/vendor-profile");
+        return;
+      }
+      setWelcomeUser(null);
+      setInstallWelcomeUser(null);
+      setLoading(false);
+      setMode("login");
+      setMessage("❌ We couldn't finish setting up your Vendor account. Please refresh and try again, or contact support.");
       return;
     }
     if (meta.signup_intent === "organizer") {
@@ -184,7 +203,9 @@ export default function Home() {
   const finishWelcome = async (where) => {
     try { await supabase.auth.updateUser({ data: { welcome_seen: true } }); } catch (e) {}
     if (where === "vendor" && welcomeUser) {
-      await supabase.from("profiles").update({ role: "vendor", account_type: "free" }).eq("id", welcomeUser.id);
+      setWelcomeError("");
+      const ok = await becomeVendor();
+      if (!ok) { setWelcomeError("We couldn't set up your Vendor account. Please try again."); return; }
       router.replace("/vendor-profile");
     } else if (where === "organizer") {
       router.replace("/organizer-info");
@@ -291,6 +312,7 @@ export default function Home() {
           <p style={{ margin: "0 0 24px", color: "#666", fontSize: 14 }}>
             Welcome! Your account is ready. What would you like to do first?
           </p>
+          {welcomeError && <p style={{ margin: "0 0 14px", color: "#991b1b", fontSize: 13, fontWeight: "bold" }}>{welcomeError}</p>}
           <button onClick={() => finishWelcome("vendor")}
             style={{ display: "block", width: "100%", padding: "13px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 10, fontWeight: "bold", fontSize: 15, cursor: "pointer", marginBottom: 10 }}>
             🛒 Become a Vendor
