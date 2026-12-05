@@ -14,14 +14,15 @@ function ShareIcon() {
 }
 
 export default function InstallSteps() {
-  const [env, setEnv] = useState({ platform: "desktop", iosSafari: true });
+  const [env, setEnv] = useState({ platform: "desktop", iosSafari: true, macSafari: false });
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Macintosh") && "ontouchend" in document);
     const isAndroid = /Android/i.test(ua);
     const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA|FBAN|FBAV|Instagram/.test(ua);
-    setEnv({ platform: isIOS ? "ios" : isAndroid ? "android" : "desktop", iosSafari: isIOS && isSafari });
+    const macSafari = !isIOS && !isAndroid && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua);
+    setEnv({ platform: isIOS ? "ios" : isAndroid ? "android" : "desktop", iosSafari: isIOS && isSafari, macSafari });
   }, []);
 
   let steps;
@@ -40,6 +41,13 @@ export default function InstallSteps() {
       <span key="3">Tap <strong>"Install"</strong> — the app icon appears on your home screen</span>,
     ];
     note = "Don't see it? You may be inside Gmail or another app's browser. Tap ⋮ then \"Open in Chrome\", and try again.";
+  } else if (env.macSafari) {
+    steps = [
+      <span key="1">Click the <strong>Share</strong> button <ShareIcon /> in Safari's toolbar</span>,
+      <span key="2">Choose <strong>"Add to Dock..."</strong></span>,
+      <span key="3">Click <strong>"Add"</strong> — the app appears in your Dock</span>,
+    ];
+    note = "\"Add to Dock\" needs macOS Sonoma (14) or newer. On an older Mac, use Chrome or Edge instead.";
   } else {
     steps = [
       <span key="1">Look for the <strong>install icon</strong> <ShareIcon /> at the right end of your browser's address bar</span>,
