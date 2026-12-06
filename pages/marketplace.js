@@ -127,15 +127,15 @@ export default function Marketplace() {
             <button onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }} style={{ marginTop: 16, padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>Clear Filters</button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14, alignItems: "start" }}>
             {filtered.map(vendor => (
               <div key={vendor.id} onClick={() => handleVendorClick(vendor)}
                 style={{ border: tierBorder(vendor.account_type), borderRadius: 10, overflow: "hidden", cursor: "pointer", backgroundColor: "white" }}
                 onMouseEnter={e => e.currentTarget.style.boxShadow = "0 2px 10px rgba(0,0,0,0.1)"}
                 onMouseLeave={e => e.currentTarget.style.boxShadow = "none"}>
-                <div style={{ height: 140, backgroundColor: "#f5f5f5", position: "relative", overflow: "hidden" }}>
-                  {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                    : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13 }}>No Image</div>}
+                <div style={{ minHeight: 140, backgroundColor: "#f5f5f5", position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 340, objectFit: "contain", display: "block" }} />
+                    : <div style={{ width: "100%", height: 140, display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13 }}>No Image</div>}
                   {tierBadge(vendor.account_type)}
                 </div>
                 <div style={{ padding: "10px 12px 12px" }}>
