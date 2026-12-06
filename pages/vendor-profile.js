@@ -10,6 +10,7 @@ import CropModal from "../components/CropModal";
 import { getOrigUrl, baseUrl, tagOrig } from "../components/cropTags";
 import HelpTip from "../components/HelpTip";
 import RichTextArea from "../components/RichTextArea";
+import CityStateFields from "../components/CityStateFields";
 import { stripLinks, stripLinksAndPhones } from "../lib/linkRules";
 import { authHeaders } from "../lib/authFetch";
 
@@ -644,8 +645,7 @@ const handleSave = async () => {
             <option value="">Select a Category...</option>
             {["DJ","Photographer","Videographer","Caterer","Decorator","Florist","Hair & Makeup","Music","Bakery","Clothing & Apparel","Jewelry","Crafts & Art","Food & Beverage","Health & Wellness","Entertainment","Security","Transportation","Poetry & Literature","Performing Arts","Theater & Acting","Other"].map(c => <option key={c} value={c}>{c}</option>)}
           </select>
-          <input placeholder="City where you are based (e.g. Atlanta)" value={city} onChange={e => fCity(noLinks(e.target.value))} style={iS} />
-          <input placeholder="State (e.g. Georgia)" value={state} onChange={e => fState(noLinks(e.target.value))} style={iS} />
+          <CityStateFields city={city} onCityChange={v => fCity(noLinks(v))} state={state} onStateChange={v => fState(noLinks(v))} inputStyle={iS} cityPlaceholder="City where you are based (e.g. Atlanta)" />
           <RichTextArea value={description} onChange={(v) => fDescription(v)} canLink={false} blockedHere canPhone={isPaidVendor} placeholder="Tell shoppers about your business — what you sell and what makes you special" style={{ ...iS, resize: "vertical" }} rows={4} />
           <input placeholder="Search tags, separated by commas (e.g. candles, handmade, gifts)" value={tags} onChange={e => fTags(noLinks(e.target.value))} style={iS} />
           <div style={{ backgroundColor: "#fff0f0", border: "1px solid #f5c6c6", borderRadius: 6, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#cc0000" }}>⚠️ Links must be public or they may not open correctly.</div>
