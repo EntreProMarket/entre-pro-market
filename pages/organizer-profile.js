@@ -11,6 +11,7 @@ import { getOrigUrl, baseUrl, tagOrig } from "../components/cropTags";
 import HelpTip from "../components/HelpTip";
 import { adjustOvernight } from "../components/eventDates";
 import RichTextArea from "../components/RichTextArea";
+import CityStateFields from "../components/CityStateFields";
 import { stripLinks, stripLinksAndPhones, isPaidAccount } from "../lib/linkRules";
 
 // One stable preview URL per file. (Making a new one on every render made photos reload and
@@ -545,8 +546,7 @@ export default function OrganizerProfile() {
         <option value="">Select a Category...</option>
         {EVENT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
       </select>
-      <input placeholder="City where you are based (e.g. Las Vegas)" value={city} onChange={e => fCity(noLinks(e.target.value))} style={iS} />
-      <input placeholder="State (e.g. Nevada)" value={stateVal} onChange={e => fStateVal(noLinks(e.target.value))} style={iS} />
+      <CityStateFields city={city} onCityChange={v => fCity(noLinks(v))} state={stateVal} onStateChange={v => fStateVal(noLinks(v))} inputStyle={iS} cityPlaceholder="City where you are based (e.g. Las Vegas)" />
       <RichTextArea value={description} onChange={(v) => fDescription(v)} canLink={false} blockedHere canPhone={isPaidOrg} placeholder="Tell vendors about your events — what you host and who should apply" style={{ ...iS, resize: "vertical" }} rows={4} />
       <div style={{ backgroundColor: "#fff0f0", border: "1px solid #f5c6c6", borderRadius: 6, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#cc0000" }}>⚠️ Links must be public or they may not open correctly.</div>
       <input placeholder="Your website link (e.g. https://yourwebsite.com)" value={website} onChange={e => fWebsite(e.target.value)} style={iS} />
