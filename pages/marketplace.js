@@ -10,6 +10,9 @@ import PageFooter from "../components/PageFooter";
 const CATEGORIES = ["All","DJ","Photographer","Videographer","Caterer","Decorator","Florist","Hair & Makeup","Music","Bakery","Clothing & Apparel","Jewelry","Crafts & Art","Food & Beverage","Health & Wellness","Entertainment","Security","Transportation","Poetry & Literature","Performing Arts","Theater & Acting","Other"];
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 
+// Every picture box on this page is exactly this shape (width / height). Change this one number to reshape ALL of them.
+const IMAGE_BOX_RATIO = "3 / 4";
+
 export default function Marketplace() {
   useForceLogoutIfExpired();
   const router = useRouter();
@@ -127,18 +130,24 @@ export default function Marketplace() {
             <button onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }} style={{ marginTop: 16, padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>Clear Filters</button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14, alignItems: "start" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
             {filtered.map(vendor => (
               <div key={vendor.id} onClick={() => handleVendorClick(vendor)}
-                style={{ border: tierBorder(vendor.account_type), borderRadius: 10, overflow: "hidden", cursor: "pointer", backgroundColor: "white" }}
+                style={{ border: tierBorder(vendor.account_type), borderRadius: 10, overflow: "hidden", cursor: "pointer", backgroundColor: "white", display: "flex", flexDirection: "column" }}
                 onMouseEnter={e => e.currentTarget.style.boxShadow = "0 2px 10px rgba(0,0,0,0.1)"}
                 onMouseLeave={e => e.currentTarget.style.boxShadow = "none"}>
-                <div style={{ minHeight: 140, backgroundColor: "#f5f5f5", position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 340, objectFit: "contain", display: "block" }} />
-                    : <div style={{ width: "100%", height: 140, display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13 }}>No Image</div>}
+                <div style={{ position: "relative", width: "100%", aspectRatio: IMAGE_BOX_RATIO, backgroundColor: "#f0f0f3", overflow: "hidden" }}>
+                  {vendor.logo_url ? (
+                    <>
+                      {/* a soft blurred copy fills the box, so every card is the same size and still looks neat */}
+                      <img src={vendor.logo_url} alt="" aria-hidden="true" style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "cover", filter: "blur(16px)", transform: "scale(1.15)", opacity: 0.45 }} />
+                      {/* the real picture: always shown in full, shrunk to fit the box */}
+                      <img src={vendor.logo_url} alt={vendor.business_name} style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+                    </>
+                  ) : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13 }}>No Image</div>}
                   {tierBadge(vendor.account_type)}
                 </div>
-                <div style={{ padding: "10px 12px 12px" }}>
+                <div style={{ padding: "10px 12px 12px", flex: 1 }}>
                   <p style={{ margin: "0 0 3px", fontWeight: "bold", fontSize: 14, color: "#111" }}>{vendor.business_name}</p>
                   <p style={{ margin: "0 0 3px", color: "#701890", fontSize: 12, fontWeight: "bold" }}>{vendor.category}</p>
                   <p style={{ margin: 0, color: "#888", fontSize: 12 }}>{vendor.city}{vendor.state ? `, ${vendor.state}` : ""}</p>
