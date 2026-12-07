@@ -277,11 +277,11 @@ export default function HomePage() {
           {featuredVendors.length > 0 ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
               {featuredVendors.map(vendor => (
-                <div key={vendor.id} onClick={() => router.push(`/vendor/${vendor.handle}`)} style={{ border: "1px solid #e5e7eb", borderRadius: 12, overflow: "hidden", cursor: "pointer", backgroundColor: "white" }}>
-                  <div style={{ height: 120, overflow: "hidden" }}>
-                    {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <div style={{ width: "100%", height: "100%", backgroundColor: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 13 }}>No Image</div>}
+                <div key={vendor.id} onClick={() => router.push(`/vendor/${vendor.handle}`)} style={{ border: "1px solid #e5e7eb", borderRadius: 12, overflow: "hidden", cursor: "pointer", backgroundColor: "white", display: "flex", flexDirection: "column" }}>
+                  <div style={{ backgroundColor: "white" }}>
+                    {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 360, objectFit: "contain", display: "block", backgroundColor: "white" }} /> : <div style={{ width: "100%", height: 120, backgroundColor: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 13 }}>No Image</div>}
                   </div>
-                  <div style={{ padding: 12 }}>
+                  <div style={{ padding: 12, flex: 1 }}>
                     <h3 style={{ margin: "0 0 4px", fontSize: 14 }}>{vendor.business_name}</h3>
                     <p style={{ margin: 0, color: "#888", fontSize: 12 }}>{vendor.category} · {vendor.city}</p>
                   </div>
