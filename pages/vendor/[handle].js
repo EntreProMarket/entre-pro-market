@@ -23,7 +23,7 @@ function shuffleArray(arr) {
 }
 
 const thumbStyle = (w, h, radius = 12) => ({ width: w, height: h, borderRadius: radius, border: "1px solid #e5e7eb", overflow: "hidden", cursor: "pointer", flexShrink: 0, display: "block" });
-const logoBoxStyle = { maxWidth: 220, borderRadius: 12, border: "1px solid #e5e7eb", overflow: "hidden", cursor: "pointer" };
+const logoBoxStyle = { width: "100%", maxWidth: 340, borderRadius: 12, border: "1px solid #e5e7eb", overflow: "hidden", cursor: "pointer" };
 
 // Same position tag the vendor's edit screen writes (#pos=x,y) — read here so the
 // Shop grid shows the exact crop the vendor dragged into place.
