@@ -127,7 +127,7 @@ export default function Marketplace() {
             <button onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }} style={{ marginTop: 16, padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>Clear Filters</button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gridAutoRows: "1fr", gap: 14 }}>
             {filtered.map(vendor => (
               <div key={vendor.id} onClick={() => handleVendorClick(vendor)}
                 style={{ border: tierBorder(vendor.account_type), borderRadius: 10, overflow: "hidden", cursor: "pointer", backgroundColor: "white", display: "flex", flexDirection: "column" }}
@@ -135,7 +135,7 @@ export default function Marketplace() {
                 onMouseLeave={e => e.currentTarget.style.boxShadow = "none"}>
                 <div style={{ position: "relative", width: "100%", backgroundColor: "white" }}>
                   {vendor.logo_url
-                    ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 440, objectFit: "contain", display: "block", backgroundColor: "white" }} />
+                    ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 520, objectFit: "contain", display: "block", backgroundColor: "white" }} />
                     : <div style={{ width: "100%", height: 140, display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13, backgroundColor: "#f5f5f5" }}>No Image</div>}
                   {tierBadge(vendor.account_type)}
                 </div>
