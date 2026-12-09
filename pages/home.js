@@ -9,43 +9,19 @@ import PageFooter from "../components/PageFooter";
 import ZoomableLightbox from "../components/ZoomableLightbox";
 import LinkedText from "../components/LinkedText";
 
-// Equal-width columns where every picture shows COMPLETELY at its own proportions — nothing cropped and no
-// empty bars. This is how Pinterest and photo feeds (Facebook, Instagram, X) show pictures of mixed shapes.
+// Even grid: every card in a row is the same height. Each picture fills the card from side to side at its own
+// proportions (nothing cropped, no bars, no blur) and the white title area stretches to take up the difference.
 function ThumbMasonry({ items, renderItem }) {
   const [cols, setCols] = useState(2);
-  const [aspects, setAspects] = useState({});
-  const requested = useRef(new Set());
   useEffect(() => {
     const update = () => { const w = window.innerWidth; setCols(w >= 1000 ? 4 : w >= 600 ? 3 : 2); };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  useEffect(() => {
-    items.forEach((it) => {
-      if (!it.src || requested.current.has(it.src)) return;
-      requested.current.add(it.src);
-      const img = new Image();
-      img.onload = () => { if (img.naturalWidth && img.naturalHeight) setAspects((p) => ({ ...p, [it.src]: img.naturalWidth / img.naturalHeight })); };
-      img.src = it.src;
-    });
-  });
-  const heights = Array(cols).fill(0);
-  const columns = Array.from({ length: cols }, () => []);
-  items.forEach((it) => {
-    const h = (it.src ? 1 / (aspects[it.src] || 0.8) : 1.25) + 0.45; // picture + title, measured in column widths
-    let c = 0;
-    for (let i = 1; i < cols; i++) if (heights[i] < heights[c]) c = i;
-    columns[c].push(it);
-    heights[c] += h;
-  });
   return (
-    <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-      {columns.map((col, ci) => (
-        <div key={ci} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
-          {col.map((it) => renderItem(it))}
-        </div>
-      ))}
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: "1fr", gap: 14 }}>
+      {items.map((it) => renderItem(it))}
     </div>
   );
 }
@@ -167,7 +143,7 @@ export default function HomePage() {
           {event._source === "epm" && <div style={{ position: "absolute", top: 8, left: 8, backgroundColor: "#111", color: "white", fontSize: 10, fontWeight: "bold", padding: "3px 8px", borderRadius: 10, zIndex: 1 }}>🏢 EPM</div>}
           {it.src ? <img src={it.src} alt={event.event_name} style={thumbImg} /> : <div style={thumbNone}>No Flyer</div>}
         </div>
-        <div style={{ padding: "10px 12px" }}>
+        <div style={{ padding: "10px 12px", flex: 1 }}>
           <h3 style={thumbTitle}>{event.event_name}</h3>
           {event.category && <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: "bold", color: "#8a9a10" }}>{event.category}</p>}
         </div>
@@ -179,7 +155,7 @@ export default function HomePage() {
     return (
       <div key={it.id} className="thumb-card" onClick={() => setSelectedArticle(article)}>
         {it.src ? <img src={it.src} alt={article.title} style={thumbImg} /> : <div style={thumbNone}>📰</div>}
-        <div style={{ padding: "10px 12px" }}>
+        <div style={{ padding: "10px 12px", flex: 1 }}>
           <h3 style={thumbTitle}>{article.title}</h3>
         </div>
       </div>
@@ -205,7 +181,7 @@ export default function HomePage() {
         .thumb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         @media (min-width: 600px) { .thumb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
         @media (min-width: 1000px) { .thumb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } }
-        .thumb-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; cursor: pointer; background: white; box-sizing: border-box; min-width: 0; }
+        .thumb-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; cursor: pointer; background: white; box-sizing: border-box; min-width: 0;  display:flex; flex-direction:column; height:100%;}
         .epm-badge-row { display: flex; justify-content: flex-end; margin-bottom: 10px; padding: 8px 6px; }
         @media (min-width: 700px) { .epm-badge-row { justify-content: center; } }
         .epm-badge-btn { animation: epmGlow 3.4s ease-in-out infinite; }
@@ -279,7 +255,7 @@ export default function HomePage() {
               {featuredVendors.map(vendor => (
                 <div key={vendor.id} onClick={() => router.push(`/vendor/${vendor.handle}`)} style={{ border: "1px solid #e5e7eb", borderRadius: 12, overflow: "hidden", cursor: "pointer", backgroundColor: "white", display: "flex", flexDirection: "column" }}>
                   <div style={{ backgroundColor: "white" }}>
-                    {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", maxHeight: 360, objectFit: "contain", display: "block", backgroundColor: "white" }} /> : <div style={{ width: "100%", height: 120, backgroundColor: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 13 }}>No Image</div>}
+                    {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", display: "block" }} /> : <div style={{ width: "100%", height: 120, backgroundColor: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 13 }}>No Image</div>}
                   </div>
                   <div style={{ padding: 12, flex: 1 }}>
                     <h3 style={{ margin: "0 0 4px", fontSize: 14 }}>{vendor.business_name}</h3>
