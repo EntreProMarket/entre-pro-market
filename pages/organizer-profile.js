@@ -563,7 +563,7 @@ export default function OrganizerProfile() {
         {editingLogo ? (
           <ImageEditor
             src={logoEditSrc}
-            aspect={null}
+            aspect={1}
             onCancel={() => setEditingLogo(false)}
             onDone={(file, previewUrl) => { setLogoFile(file); setLogoFilePreview(previewUrl); setEditingLogo(false); }}
           />
