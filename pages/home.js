@@ -20,9 +20,16 @@ function ThumbMasonry({ items, renderItem }) {
     return () => window.removeEventListener("resize", update);
   }, []);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: "1fr", gap: 14 }}>
-      {items.map((it) => renderItem(it))}
-    </div>
+    <>
+      <style>{`
+        .adfill { container-type: size; }
+        .adfill .adlabel { display: none; height: 100%; box-sizing: border-box; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; line-height: 1.3; opacity: 0.85; }
+        @container (min-height: 70px) { .adfill .adlabel { display: flex; } }
+      `}</style>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 14 }}>
+        {items.map((it) => renderItem(it))}
+      </div>
+    </>
   );
 }
 
@@ -143,9 +150,12 @@ export default function HomePage() {
           {event._source === "epm" && <div style={{ position: "absolute", top: 8, left: 8, backgroundColor: "#111", color: "white", fontSize: 10, fontWeight: "bold", padding: "3px 8px", borderRadius: 10, zIndex: 1 }}>🏢 EPM</div>}
           {it.src ? <img src={it.src} alt={event.event_name} style={thumbImg} /> : <div style={thumbNone}>No Flyer</div>}
         </div>
-        <div style={{ padding: "10px 12px", flex: 1 }}>
+        <div style={{ padding: "10px 12px", flex: "0 0 auto" }}>
           <h3 style={thumbTitle}>{event.event_name}</h3>
           {event.category && <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: "bold", color: "#8a9a10" }}>{event.category}</p>}
+        </div>
+        <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: "#f3e8ff", color: "#701890" }}>
+          <div className="adlabel">📢 Ad space available</div>
         </div>
       </div>
     );
@@ -155,8 +165,11 @@ export default function HomePage() {
     return (
       <div key={it.id} className="thumb-card" onClick={() => setSelectedArticle(article)}>
         {it.src ? <img src={it.src} alt={article.title} style={thumbImg} /> : <div style={thumbNone}>📰</div>}
-        <div style={{ padding: "10px 12px", flex: 1 }}>
+        <div style={{ padding: "10px 12px", flex: "0 0 auto" }}>
           <h3 style={thumbTitle}>{article.title}</h3>
+        </div>
+        <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: "#f4f8dc", color: "#7a8a12" }}>
+          <div className="adlabel">📢 Ad space available</div>
         </div>
       </div>
     );
