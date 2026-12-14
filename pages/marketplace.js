@@ -10,6 +10,30 @@ import PageFooter from "../components/PageFooter";
 const CATEGORIES = ["All","DJ","Photographer","Videographer","Caterer","Decorator","Florist","Hair & Makeup","Music","Bakery","Clothing & Apparel","Jewelry","Crafts & Art","Food & Beverage","Health & Wellness","Entertainment","Security","Transportation","Poetry & Literature","Performing Arts","Theater & Acting","Other"];
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 
+// ── Layout switches. Set either one to false to turn that feature off ──
+const FILL_EMPTY_SPACE = true;      // colored block (a future ad space) under a card's info when its neighbor on the row is taller
+const GROUP_SIMILAR_SHAPES = true;  // short pictures share rows with short pictures, tall with tall, so there is less empty space
+
+// Colors for the empty-space block, matched to each plan so it looks like part of the card
+const FILL_COLORS = {
+  featured: { bg: "#f4f8dc", fg: "#7a8a12" },
+  premium: { bg: "#f3e8ff", fg: "#701890" },
+  other: { bg: "#f0f0f5", fg: "#6b7280" },
+};
+const fillFor = (tier) => FILL_COLORS[tier] || FILL_COLORS.other;
+
+// Works out a picture's shape (height / width) so similar shapes can be placed together
+function measureRatio(url) {
+  return new Promise((resolve) => {
+    if (!url || typeof window === "undefined") { resolve(1); return; }
+    const img = new window.Image();
+    const timer = setTimeout(() => resolve(1), 2500);
+    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1); };
+    img.onerror = () => { clearTimeout(timer); resolve(1); };
+    img.src = url;
+  });
+}
+
 export default function Marketplace() {
   useForceLogoutIfExpired();
   const router = useRouter();
@@ -39,7 +63,15 @@ export default function Marketplace() {
       // Suspended vendors are hidden from the Marketplace
       const { data } = await supabase.from("profiles").select("id, business_name, category, city, state, description, logo_url, account_type, handle, tags").eq("role", "vendor").not("handle", "is", null).not("business_name", "is", null).or("suspended.is.null,suspended.eq.false");
       if (data) {
-        const sorted = [...shuffle(data.filter(v => v.account_type === "featured")), ...shuffle(data.filter(v => v.account_type === "premium")), ...shuffle(data.filter(v => !["featured","premium"].includes(v.account_type)))];
+        let order = shuffle;
+        if (GROUP_SIMILAR_SHAPES) {
+          const ratios = await Promise.all(data.map(v => measureRatio(v.logo_url)));
+          const ratioById = {};
+          data.forEach((v, i) => { ratioById[v.id] = ratios[i] || 1; });
+          const shapeOf = (v) => { const r = ratioById[v.id] || 1; return r < 0.85 ? 0 : r < 1.25 ? 1 : 2; };
+          order = (list) => [0, 1, 2].flatMap(sh => shuffle(list.filter(v => shapeOf(v) === sh)));
+        }
+        const sorted = [...order(data.filter(v => v.account_type === "featured")), ...order(data.filter(v => v.account_type === "premium")), ...order(data.filter(v => !["featured","premium"].includes(v.account_type)))];
         setVendors(sorted); setFiltered(sorted);
       }
       setLoading(false);
@@ -79,6 +111,11 @@ export default function Marketplace() {
 
   return (
     <div style={{ fontFamily: "sans-serif" }}>
+    <style>{`
+      .adfill { container-type: size; }
+      .adfill .adlabel { display: none; height: 100%; box-sizing: border-box; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; line-height: 1.3; opacity: 0.85; }
+      @container (min-height: 70px) { .adfill .adlabel { display: flex; } }
+    `}</style>
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 20px", borderBottom: "1px solid #eee", backgroundColor: "white", position: "sticky", top: 0, zIndex: 10 }}>
@@ -127,7 +164,7 @@ export default function Marketplace() {
             <button onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }} style={{ marginTop: 16, padding: "10px 20px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>Clear Filters</button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gridAutoRows: "1fr", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
             {filtered.map(vendor => (
               <div key={vendor.id} onClick={() => handleVendorClick(vendor)}
                 style={{ border: tierBorder(vendor.account_type), borderRadius: 10, overflow: "hidden", cursor: "pointer", backgroundColor: "white", display: "flex", flexDirection: "column" }}
@@ -139,7 +176,7 @@ export default function Marketplace() {
                     : <div style={{ width: "100%", height: 140, display: "flex", alignItems: "center", justifyContent: "center", color: "#ccc", fontSize: 13, backgroundColor: "#f5f5f5" }}>No Image</div>}
                   {tierBadge(vendor.account_type)}
                 </div>
-                <div style={{ padding: "10px 12px 12px", flex: 1 }}>
+                <div style={{ padding: "10px 12px 12px", flex: FILL_EMPTY_SPACE ? "0 0 auto" : 1 }}>
                   <p style={{ margin: "0 0 3px", fontWeight: "bold", fontSize: 14, color: "#111" }}>{vendor.business_name}</p>
                   <p style={{ margin: "0 0 3px", color: "#701890", fontSize: 12, fontWeight: "bold" }}>{vendor.category}</p>
                   <p style={{ margin: 0, color: "#888", fontSize: 12 }}>{vendor.city}{vendor.state ? `, ${vendor.state}` : ""}</p>
@@ -149,6 +186,11 @@ export default function Marketplace() {
                     </div>
                   )}
                 </div>
+                {FILL_EMPTY_SPACE && (
+                  <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: fillFor(vendor.account_type).bg, color: fillFor(vendor.account_type).fg }}>
+                    <div className="adlabel">📢 Ad space available</div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
