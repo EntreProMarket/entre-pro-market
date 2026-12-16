@@ -9,7 +9,7 @@ const MIN_BOX = 48;
 const MAX_ZOOM_FACTOR = 8;
 const MAX_OUTPUT = 1600;
 
-export default function ImageEditor({ src, aspect = null, onCancel, onDone }) {
+function CoreEditor({ src, aspect = null, onCancel, onDone }) {
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
   const [stageW, setStageW] = useState(0);
@@ -283,6 +283,86 @@ export default function ImageEditor({ src, aspect = null, onCancel, onDone }) {
         <button type="button" onClick={onCancel} style={{ ...tool, padding: "11px 20px", backgroundColor: "#ccc", color: "#222" }}>Cancel</button>
         <button type="button" onClick={doCrop} disabled={!imgInfo || working} style={{ ...tool, padding: "11px 20px", backgroundColor: "#701890", color: "white", opacity: !imgInfo || working ? 0.6 : 1 }}>{working ? "Cropping…" : "✅ Use This Crop"}</button>
       </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Square "fit" mode (logos). The WHOLE photo is first placed, uncropped, on a square of the color the person picks.
+// That square is then handed to the editor above, which starts with the crop box covering the entire square — so the
+// full photo shows. To fill the square instead, the person shrinks the box or pinches to zoom in.
+// Without the `fit` prop this behaves exactly as before.
+// ─────────────────────────────────────────────────────────────────────────────
+const FIT_COLORS = [["White", "#ffffff"], ["Black", "#000000"], ["Gray", "#e5e7eb"], ["Purple", "#701890"], ["Lime", "#AABB23"]];
+const FIT_MAX = 2000;
+
+export default function ImageEditor(props) {
+  const { src, fit = false } = props;
+  const [bg, setBg] = useState("#ffffff");
+  const [picture, setPicture] = useState(null);
+  const [padded, setPadded] = useState(null);
+  const [prepError, setPrepError] = useState("");
+
+  useEffect(() => {
+    if (!fit) return undefined;
+    let cancelled = false;
+    setPicture(null); setPadded(null); setPrepError("");
+    const img = new window.Image();
+    if (/^https?:/i.test(src || "")) img.crossOrigin = "anonymous";
+    img.onload = () => { if (!cancelled) setPicture(img); };
+    img.onerror = () => { if (!cancelled) setPrepError("Couldn't open this photo. Try a JPG or PNG (iPhone HEIC photos and very large files can fail), or pick a different photo."); };
+    img.src = src;
+    return () => { cancelled = true; };
+  }, [src, fit]);
+
+  useEffect(() => {
+    if (!fit || !picture) return undefined;
+    let cancelled = false;
+    const nw = picture.naturalWidth, nh = picture.naturalHeight;
+    if (!nw || !nh) return undefined;
+    if (Math.abs(nw - nh) <= 2) { setPadded({ url: src }); return undefined; } // already square — nothing to pad
+    try {
+      const side = Math.max(nw, nh);
+      const k = Math.min(1, FIT_MAX / side);
+      const out = Math.round(side * k);
+      const canvas = document.createElement("canvas");
+      canvas.width = out; canvas.height = out;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, out, out);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(picture, ((side - nw) / 2) * k, ((side - nh) / 2) * k, nw * k, nh * k);
+      canvas.toBlob((blob) => {
+        if (cancelled) return;
+        if (!blob) { setPrepError("Couldn't prepare this photo. Please try again."); return; }
+        setPadded({ url: URL.createObjectURL(blob) });
+      }, "image/jpeg", 0.95);
+    } catch (e) {
+      setPrepError("Couldn't prepare this photo — the browser wouldn't let the app read it. Please try again.");
+    }
+    return () => { cancelled = true; };
+  }, [picture, bg, fit, src]);
+
+  if (!fit) return <CoreEditor {...props} />;
+
+  return (
+    <div>
+      <div style={{ marginBottom: 10 }}>
+        <p style={{ margin: "0 0 6px", fontSize: 13, color: "#444", fontWeight: "bold" }}>Color for any empty edges:</p>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          {FIT_COLORS.map(([name, hex]) => (
+            <button key={hex} type="button" onClick={() => setBg(hex)} aria-label={name} title={name}
+              style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: hex, border: bg === hex ? "3px solid #701890" : "2px solid #ccc", cursor: "pointer", padding: 0 }} />
+          ))}
+        </div>
+        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#666", lineHeight: 1.5 }}>
+          Your whole photo is shown inside the square. To fill the square instead, shrink the crop box or pinch to zoom in, then drag the photo into place.
+        </p>
+      </div>
+      {prepError
+        ? <p style={{ color: "#cc0000", fontSize: 13, fontWeight: "bold" }}>{prepError}</p>
+        : !padded
+          ? <p style={{ color: "#888", fontSize: 13 }}>Loading photo…</p>
+          : <CoreEditor key={padded.url} {...props} src={padded.url} aspect={1} />}
     </div>
   );
 }
