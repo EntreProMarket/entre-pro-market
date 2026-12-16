@@ -661,7 +661,7 @@ const handleSave = async () => {
             {editingLogo ? (
               <ImageEditor
                 src={logoEditSrc}
-                aspect={1}
+                aspect={1} fit
                 onCancel={() => setEditingLogo(false)}
                 onDone={(file, previewUrl) => { setLogoFile(file); setLogoFilePreview(previewUrl); setEditingLogo(false); }}
               />
