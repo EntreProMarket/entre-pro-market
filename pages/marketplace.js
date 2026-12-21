@@ -14,13 +14,20 @@ function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 const FILL_EMPTY_SPACE = true;      // colored block (a future ad space) under a card's info when its neighbor on the row is taller
 const GROUP_SIMILAR_SHAPES = true;  // short pictures share rows with short pictures, tall with tall, so there is less empty space
 
-// Colors for the empty-space block, matched to each plan so it looks like part of the card
-const FILL_COLORS = {
-  featured: { bg: "#f4f8dc", fg: "#7a8a12" },
-  premium: { bg: "#f3e8ff", fg: "#701890" },
-  other: { bg: "#f0f0f5", fg: "#6b7280" },
+// Light brick textures for the empty-space block, matched to each plan (the picture files live in the /public folder).
+// The 0.6 is how much white is laid over the bricks to keep them light: higher = lighter, lower = more visible bricks.
+const FILL_STYLES = {
+  featured: { image: "/brick-lime.jpg", bg: "#f4f8dc", fg: "#5f6b0c" },
+  premium: { image: "/brick-purple.jpg", bg: "#f3e8ff", fg: "#701890" },
+  other: { image: "/brick-gray.jpg", bg: "#f0f0f5", fg: "#4b5563" },
 };
-const fillFor = (tier) => FILL_COLORS[tier] || FILL_COLORS.other;
+const fillFor = (tier) => FILL_STYLES[tier] || FILL_STYLES.other;
+const brickStyle = (f) => ({
+  backgroundColor: f.bg,
+  backgroundImage: `linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)), url(${f.image})`,
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+});
 
 // Works out a picture's shape (height / width) so similar shapes can be placed together
 function measureRatio(url) {
@@ -114,6 +121,7 @@ export default function Marketplace() {
     <style>{`
       .adfill { container-type: size; }
       .adfill .adlabel { display: none; height: 100%; box-sizing: border-box; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; line-height: 1.3; opacity: 0.85; }
+      .adfill .adlabel span { background: rgba(255,255,255,0.85); padding: 6px 12px; border-radius: 20px; }
       @container (min-height: 70px) { .adfill .adlabel { display: flex; } }
     `}</style>
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -187,8 +195,8 @@ export default function Marketplace() {
                   )}
                 </div>
                 {FILL_EMPTY_SPACE && (
-                  <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: fillFor(vendor.account_type).bg, color: fillFor(vendor.account_type).fg }}>
-                    <div className="adlabel">📢 Ad space available</div>
+                  <div className="adfill" style={{ flex: 1, minHeight: 0, ...brickStyle(fillFor(vendor.account_type)), color: fillFor(vendor.account_type).fg }}>
+                    <div className="adlabel"><span>📢 Ad space available</span></div>
                   </div>
                 )}
               </div>
