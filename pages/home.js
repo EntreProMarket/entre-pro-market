@@ -9,6 +9,14 @@ import PageFooter from "../components/PageFooter";
 import ZoomableLightbox from "../components/ZoomableLightbox";
 import LinkedText from "../components/LinkedText";
 
+// Light brick texture behind the empty-space block (picture files live in /public). 0.6 = how much white is laid over the bricks.
+const brickBg = (image, fallback) => ({
+  backgroundColor: fallback,
+  backgroundImage: `linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)), url(${image})`,
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+});
+
 // Even grid: every card in a row is the same height. Each picture fills the card from side to side at its own
 // proportions (nothing cropped, no bars, no blur) and the white title area stretches to take up the difference.
 function ThumbMasonry({ items, renderItem }) {
@@ -24,6 +32,7 @@ function ThumbMasonry({ items, renderItem }) {
       <style>{`
         .adfill { container-type: size; }
         .adfill .adlabel { display: none; height: 100%; box-sizing: border-box; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; line-height: 1.3; opacity: 0.85; }
+        .adfill .adlabel span { background: rgba(255,255,255,0.85); padding: 6px 12px; border-radius: 20px; }
         @container (min-height: 70px) { .adfill .adlabel { display: flex; } }
       `}</style>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 14 }}>
@@ -154,8 +163,8 @@ export default function HomePage() {
           <h3 style={thumbTitle}>{event.event_name}</h3>
           {event.category && <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: "bold", color: "#8a9a10" }}>{event.category}</p>}
         </div>
-        <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: "#f3e8ff", color: "#701890" }}>
-          <div className="adlabel">📢 Ad space available</div>
+        <div className="adfill" style={{ flex: 1, minHeight: 0, ...brickBg("/brick-purple.jpg", "#f3e8ff"), color: "#701890" }}>
+          <div className="adlabel"><span>📢 Ad space available</span></div>
         </div>
       </div>
     );
@@ -168,8 +177,8 @@ export default function HomePage() {
         <div style={{ padding: "10px 12px", flex: "0 0 auto" }}>
           <h3 style={thumbTitle}>{article.title}</h3>
         </div>
-        <div className="adfill" style={{ flex: 1, minHeight: 0, backgroundColor: "#f4f8dc", color: "#7a8a12" }}>
-          <div className="adlabel">📢 Ad space available</div>
+        <div className="adfill" style={{ flex: 1, minHeight: 0, ...brickBg("/brick-lime.jpg", "#f4f8dc"), color: "#5f6b0c" }}>
+          <div className="adlabel"><span>📢 Ad space available</span></div>
         </div>
       </div>
     );
@@ -198,6 +207,14 @@ export default function HomePage() {
         .epm-badge-row { display: flex; justify-content: flex-end; margin-bottom: 10px; padding: 8px 6px; }
         @media (min-width: 700px) { .epm-badge-row { justify-content: center; } }
         .epm-badge-btn { animation: epmGlow 3.4s ease-in-out infinite; }
+        .epm-badge-btn { width: 84px !important; height: 84px !important; }
+        .epm-badge-btn > span:first-child { font-size: 17px !important; }
+        .epm-badge-btn > span:last-child { font-size: 11px !important; }
+        @media (min-width: 700px) { .epm-badge-btn { width: 112px !important; height: 112px !important; } .epm-badge-btn > span:first-child { font-size: 23px !important; } .epm-badge-btn > span:last-child { font-size: 14px !important; } }
+        @media (min-width: 1100px) { .epm-badge-btn { width: 136px !important; height: 136px !important; } .epm-badge-btn > span:first-child { font-size: 28px !important; } .epm-badge-btn > span:last-child { font-size: 17px !important; } }
+        .section-gap { height: 110px; }
+        @media (min-width: 700px) { .section-gap { height: 138px; } }
+        @media (min-width: 1100px) { .section-gap { height: 162px; } }
         @keyframes epmGlow {
           0%   { box-shadow: 0 0 5px 1px rgba(170,187,35,0.25), 0 4px 12px rgba(0,0,0,0.2); }
           20%  { box-shadow: 0 0 16px 6px rgba(170,187,35,0.95), 0 0 36px 14px rgba(170,187,35,0.55), 0 4px 12px rgba(0,0,0,0.2); }
@@ -316,6 +333,8 @@ export default function HomePage() {
             </div>
           )}
         </div>
+
+        <div className="section-gap" />
 
         <div style={{ marginBottom: 32 }}>
           <h2 style={{ fontSize: 18, marginBottom: 14 }}>📰 Community & News</h2>
