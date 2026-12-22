@@ -34,6 +34,42 @@ function Shell({ children }) {
   );
 }
 
+function Receipt({ items, feeCents, feeLabel, paid }) {
+  const lines = items || [];
+  const sub = lines.reduce((n, it) => n + Math.round((Number(it.price) || 0) * 100) * (it.qty || 0), 0);
+  const fee = feeCents || 0;
+  const row = { display: "flex", justifyContent: "space-between", gap: 10, padding: "4px 0" };
+  return (
+    <div style={{ textAlign: "left", background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: 10, padding: 14, margin: "14px 0", fontSize: 14 }}>
+      <div style={{ fontWeight: "bold", marginBottom: 6 }}>🧾 {paid ? "Receipt" : "Your order"}</div>
+      {lines.map((it) => (
+        <div key={it.id} style={row}>
+          <span>{it.group ? it.group + " - " : ""}{it.label}{it.qty > 1 ? ` × ${it.qty}` : ""}</span>
+          <span>${((Number(it.price) || 0) * it.qty).toFixed(2)}</span>
+        </div>
+      ))}
+      {fee > 0 && <div style={row}><span>{feeLabel || "Transaction fee"}</span><span>${(fee / 100).toFixed(2)}</span></div>}
+      <div style={{ ...row, borderTop: "1px solid #ddd", marginTop: 6, paddingTop: 8, fontWeight: "bold", fontSize: 16 }}>
+        <span>{paid ? "Total paid" : "Total"}</span><span style={{ color: PURPLE }}>${((sub + fee) / 100).toFixed(2)}</span>
+      </div>
+    </div>
+  );
+}
+
+function TermsWindow({ terms, onClose }) {
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: "white", borderRadius: 14, maxWidth: 640, width: "100%", maxHeight: "86vh", display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "14px 16px", borderBottom: "1px solid #eee", fontWeight: "bold", fontSize: 17, color: PURPLE }}>📜 {terms.title || "Terms & Conditions"}</div>
+        <div style={{ padding: 16, overflowY: "auto", whiteSpace: "pre-wrap", lineHeight: 1.55, fontSize: 14 }}>{terms.body}</div>
+        <div style={{ padding: 12, borderTop: "1px solid #eee", textAlign: "right" }}>
+          <button onClick={onClose} style={{ background: PURPLE, color: "white", border: "none", borderRadius: 10, padding: "10px 22px", fontWeight: "bold", cursor: "pointer" }}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function EventRegistration() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -50,6 +86,7 @@ export default function EventRegistration() {
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
   const [notice, setNotice] = useState("");
+  const [termsOpen, setTermsOpen] = useState(false);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -60,21 +97,24 @@ export default function EventRegistration() {
       let q = supabase.from("event_registration_forms").select("*").order("created_at", { ascending: false });
       q = fid ? q.eq("id", fid) : q.eq("is_active", true);
       const { data } = await q;
-      setForms(data || []);
-      if (data && data.length === 1) setForm(data[0]);
+      let list = data || [];
+      const type = router.query.type;
+      if (!fid && type) list = list.filter((f) => (f.config?.category || "vendor") === type);
+      setForms(list);
+      if (list.length === 1) setForm(list[0]);
 
       if (router.query.paid && router.query.session_id && s?.session) {
         try {
           const r = await fetch("/api/event-registration", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "verify", sessionId: router.query.session_id }) });
           const j = await r.json().catch(() => ({}));
-          setDone(j.paid ? { paidNow: true } : { pendingCard: true });
+          setDone(j.paid ? { paidNow: true, receipt: j.receipt } : { pendingCard: true });
         } catch (e) { setDone({ pendingCard: true }); }
       } else if (router.query.canceled) {
         setNotice("Your card payment was not completed. Your registration was saved as pending. You can contact us or register again with another payment option.");
       }
       setLoading(false);
     })();
-  }, [router.isReady, router.query.form]);
+  }, [router.isReady, router.query.form, router.query.type]);
 
   const cfg = form?.config || {};
   const blocks = cfg.blocks || [];
@@ -83,6 +123,10 @@ export default function EventRegistration() {
   const total = items.reduce((sum, it) => sum + (Number(it.price) || 0) * (qty[it.id] || 0), 0);
   const chosen = (pay.methods || []).find((m) => m.id === method);
   const showFee = infoOpen || chosen?.kind === "stripe";
+  const totalCents = Math.round(total * 100);
+  const feeCents = chosen?.kind === "stripe" && totalCents > 0 ? Math.round((totalCents * (Number(pay.stripeFeePercent) || 0)) / 100) + Math.round((Number(pay.stripeFeeFlat) || 0) * 100) : 0;
+  const grand = (totalCents + feeCents) / 100;
+  const orderLines = items.filter((it) => (qty[it.id] || 0) > 0).map((it) => ({ ...it, qty: qty[it.id] }));
 
   const setA = (k, v) => setAnswers((a) => ({ ...a, [k]: v }));
   const step = (id, d) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(20, (q[id] || 0) + d)) }));
@@ -113,7 +157,7 @@ export default function EventRegistration() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setError(j.error || "Something went wrong."); setBusy(false); return; }
       if (j.url) { window.location.assign(j.url); return; }
-      setDone({ total: j.totalCents, method: j.method });
+      setDone({ total: j.totalCents, method: j.method, items: j.items || [] });
       window.scrollTo(0, 0);
     } catch (e) { setError("Could not reach the server. Please try again."); }
     setBusy(false);
@@ -129,11 +173,12 @@ export default function EventRegistration() {
       <Shell>
         <Header cfg={cfg} />
         <div style={{ ...section, textAlign: "center" }}>
-          {done.paidNow ? (<><p style={{ fontSize: 42, margin: 0 }}>✅</p><h2 style={{ color: PURPLE }}>Payment received. You are registered!</h2></>)
+          {done.paidNow ? (<><p style={{ fontSize: 42, margin: 0 }}>✅</p><h2 style={{ color: PURPLE }}>Payment received. You are registered!</h2>{done.receipt && <Receipt paid items={done.receipt.selections} feeCents={done.receipt.fee_cents} feeLabel={pay.stripeFeeLabel} />}<p style={{ fontSize: 13, color: "#666" }}>A receipt is also emailed to you by Stripe.</p></>)
             : done.pendingCard ? (<><p style={{ fontSize: 42, margin: 0 }}>⏳</p><h2 style={{ color: PURPLE }}>Registration received</h2><p>We could not confirm your card payment yet. It will be checked, and we will mark it paid once it clears.</p></>)
             : (<>
                 <p style={{ fontSize: 42, margin: 0 }}>🎉</p>
                 <h2 style={{ color: PURPLE }}>Registration received!</h2>
+                {(done.items || []).length > 0 && <Receipt items={done.items} />}
                 {m && Number(amt) > 0 ? <p>Total: <strong>${amt}</strong>. Your registration shows as <strong>pending</strong> until your {m.label} payment is confirmed.</p> : <p>Thank you! We will be in touch.</p>}
                 {m?.kind === "cashapp" && m.detail && <a href={`https://cash.app/$${stripHandle(m.detail)}/${amt}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#00D632", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Cash App ({m.detail})</a>}
                 {m?.kind === "venmo" && m.detail && <a href={`https://venmo.com/${stripHandle(m.detail)}?txn=pay&amount=${amt}&note=${encodeURIComponent(form?.title || "Event registration")}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#008CFF", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Venmo ({m.detail})</a>}
@@ -153,7 +198,7 @@ export default function EventRegistration() {
         {forms.length > 1 ? (
           <div>{forms.map((f) => (
             <button key={f.id} onClick={() => window.location.assign(`/event-registration?form=${f.id}`)} style={{ ...section, display: "block", width: "100%", textAlign: "left", cursor: "pointer" }}>
-              <strong style={{ color: PURPLE }}>💊 {f.config?.eventTitle || f.title}</strong><div style={{ color: "#666", fontSize: 13 }}>{f.config?.eventSubtitle}</div>
+              <strong style={{ color: PURPLE }}>{f.config?.category === "performer" ? "🎭" : "💊"} {f.config?.eventTitle || f.title}</strong><div style={{ color: "#666", fontSize: 13 }}>{f.config?.eventSubtitle}</div>
             </button>
           ))}</div>
         ) : <div style={{ ...section, textAlign: "center", color: "#666" }}>No event registration is open right now. Please check back soon!</div>}
@@ -165,6 +210,7 @@ export default function EventRegistration() {
     <Shell>
       <Header cfg={cfg} />
       {notice && <div style={{ background: "#fff7ed", border: "1px solid #fdba74", borderRadius: 10, padding: 12, marginBottom: 14, fontSize: 14 }}>{notice}</div>}
+      {cfg.terms?.body && <div style={{ textAlign: "center" }}><button onClick={() => setTermsOpen(true)} style={{ background: "white", border: `2px solid ${PURPLE}`, color: PURPLE, borderRadius: 10, padding: "9px 14px", fontWeight: "bold", cursor: "pointer", fontSize: 14, marginBottom: 12 }}>📜 {cfg.terms.buttonLabel || "Terms & Conditions"}</button></div>}
       {!user && (
         <div style={{ background: "#f5eefa", border: `1px solid ${PURPLE}`, borderRadius: 10, padding: 12, marginBottom: 14, fontSize: 14 }}>
           You need to be logged in to register. <button onClick={() => window.location.assign("/")} style={{ background: PURPLE, color: "white", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: "bold", cursor: "pointer", marginLeft: 6 }}>Log in</button>
@@ -187,7 +233,25 @@ export default function EventRegistration() {
                 <div key={f.id} style={{ gridColumn: f.half ? "auto" : "1 / -1" }}>
                   <label style={lbl}>{f.label}{f.required && <span style={{ color: "#b91c1c" }}> *</span>}</label>
                   {f.kind === "textarea" ? <textarea style={{ ...inp, minHeight: 90 }} value={answers[f.id] || ""} onChange={(e) => setA(f.id, e.target.value)} />
-                    : f.kind === "file" ? (
+                    : f.kind === "select" ? (
+                      <select style={inp} value={answers[f.id] || ""} onChange={(e) => setA(f.id, e.target.value)}>
+                        <option value="">Choose…</option>
+                        {(f.options || []).filter(Boolean).map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    ) : f.kind === "list" ? (() => {
+                      const names = Array.isArray(answers[f.id]) && answers[f.id].length ? answers[f.id] : [""];
+                      return (
+                        <div>
+                          {names.map((n, ni) => (
+                            <div key={ni} style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+                              <input style={inp} placeholder={`Name ${ni + 1}`} value={n} onChange={(e) => setA(f.id, names.map((x, k) => (k === ni ? e.target.value : x)))} />
+                              {names.length > 1 && <button onClick={() => setA(f.id, names.filter((_, k) => k !== ni))} style={{ background: "none", border: "none", color: "#b91c1c", fontWeight: "bold", cursor: "pointer", fontSize: 18 }}>✕</button>}
+                            </div>
+                          ))}
+                          <button onClick={() => setA(f.id, [...names, ""])} style={{ background: LIME, color: "white", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: "bold", cursor: "pointer", fontSize: 14 }}>＋ Add another name</button>
+                        </div>
+                      );
+                    })() : f.kind === "file" ? (
                       <div>
                         {(files[f.id] || []).map((x) => (
                           <div key={x.path} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f3f4f6", borderRadius: 8, padding: "6px 10px", marginBottom: 6, fontSize: 14 }}>
@@ -234,6 +298,7 @@ export default function EventRegistration() {
           {b.type === "agreement" && (
             <div>
               <p style={{ margin: "0 0 12px", fontSize: 14, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{b.body}</p>
+              {cfg.terms?.body && <div><button onClick={() => setTermsOpen(true)} style={{ background: "white", border: `2px solid ${PURPLE}`, color: PURPLE, borderRadius: 10, padding: "9px 14px", fontWeight: "bold", cursor: "pointer", fontSize: 14, marginBottom: 12 }}>📜 {cfg.terms.buttonLabel || "Terms & Conditions"}</button></div>}
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, fontWeight: "bold", marginBottom: 12 }}>
                 <input type="checkbox" checked={answers[`agree:${b.id}`] === true} onChange={(e) => setA(`agree:${b.id}`, e.target.checked)} style={{ marginTop: 3, width: 18, height: 18 }} />
                 <span>{b.checkboxLabel || "I agree"}</span>
@@ -265,16 +330,16 @@ export default function EventRegistration() {
             {m.kind !== "stripe" && m.detail && m.kind !== "other" && <span style={{ color: "#666", fontSize: 13 }}>{m.detail}</span>}
           </label>
         ))}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, fontSize: 18, fontWeight: "bold" }}>
-          <span>Total</span><span style={{ color: PURPLE }}>{money(total)}</span>
-        </div>
+        {orderLines.length > 0 && <Receipt items={orderLines} feeCents={feeCents} feeLabel={pay.stripeFeeLabel} />}
+        {orderLines.length === 0 && <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: 18, fontWeight: "bold" }}><span>Total</span><span style={{ color: PURPLE }}>{money(0)}</span></div>}
       </div>
 
       {error && <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", color: "#b91c1c", borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 14, fontWeight: "bold" }}>❌ {error}</div>}
       <button onClick={submit} disabled={busy || uploading || !user} style={{ width: "100%", background: !user ? "#bbb" : `linear-gradient(135deg, ${PURPLE}, ${LIME})`, color: "white", border: "none", borderRadius: 12, padding: 16, fontSize: 17, fontWeight: "bold", cursor: !user ? "not-allowed" : "pointer" }}>
-        {busy ? "Sending…" : chosen?.kind === "stripe" && total > 0 ? `Submit & pay ${money(total)} by card` : "Submit registration"}
+        {busy ? "Sending…" : chosen?.kind === "stripe" && total > 0 ? `Submit & pay ${money(grand)} by card` : "Submit registration"}
       </button>
       {cfg.footerText && <p style={{ textAlign: "center", color: "#666", marginTop: 20, letterSpacing: 0.5 }}>{cfg.footerText}</p>}
+      {termsOpen && cfg.terms?.body && <TermsWindow terms={cfg.terms} onClose={() => setTermsOpen(false)} />}
     </Shell>
   );
 }
