@@ -86,9 +86,15 @@ export default function HomePage() {
   const [articleZoomSrc, setArticleZoomSrc] = useState(null);
   // ── EPM Shop badge — only shows when at least one admin-added product is active ──
   const [epmShopHasProducts, setEpmShopHasProducts] = useState(false);
-  const [hasRegForm, setHasRegForm] = useState(false);
+  const [regKinds, setRegKinds] = useState({ vendor: false, performer: false });
   useEffect(() => {
-    supabase.from("event_registration_forms").select("id").eq("is_active", true).limit(1).then(({ data }) => setHasRegForm(!!(data && data.length)));
+    supabase.from("event_registration_forms").select("id, config").eq("is_active", true).then(({ data }) => {
+      const list = data || [];
+      setRegKinds({
+        vendor: list.some((f) => (f.config?.category || "vendor") === "vendor"),
+        performer: list.some((f) => f.config?.category === "performer"),
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -221,7 +227,8 @@ export default function HomePage() {
         .epm-badge-btn > span:last-child { font-size: 11px !important; }
         @media (min-width: 700px) { .epm-badge-btn { width: 112px !important; height: 112px !important; } .epm-badge-btn > span:first-child { font-size: 23px !important; } .epm-badge-btn > span:last-child { font-size: 14px !important; } }
         @media (min-width: 1100px) { .epm-badge-btn { width: 136px !important; height: 136px !important; } .epm-badge-btn > span:first-child { font-size: 28px !important; } .epm-badge-btn > span:last-child { font-size: 17px !important; } }
-        .reg-badge-row { justify-content: flex-start; }
+        .reg-badge-row { justify-content: flex-start; gap: 16px; }
+        .reg-badge-btn.reg-perf { background: linear-gradient(135deg, #701890, #AABB23); }
         @media (min-width: 700px) { .reg-badge-row { justify-content: center; } }
         .reg-badge-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, #AABB23, #701890); color: white; border: 3px solid white; cursor: pointer; font-weight: bold; line-height: 1.1; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
         .reg-badge-btn .reg-pill { font-size: 30px; }
@@ -355,12 +362,20 @@ export default function HomePage() {
           )}
         </div>
 
-        {hasRegForm ? (
+        {regKinds.vendor || regKinds.performer ? (
           <div className="epm-badge-row reg-badge-row">
-            <button className="reg-badge-btn" onClick={() => router.push("/event-registration")} title="Event Registration">
-              <span className="reg-pill">💊</span>
-              <span className="reg-txt">REGISTER</span>
-            </button>
+            {regKinds.vendor && (
+              <button className="reg-badge-btn" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration">
+                <span className="reg-pill">💊</span>
+                <span className="reg-txt">VENDOR</span>
+              </button>
+            )}
+            {regKinds.performer && (
+              <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration">
+                <span className="reg-pill">🎭</span>
+                <span className="reg-txt">PERFORM</span>
+              </button>
+            )}
           </div>
         ) : <div className="section-gap" />}
 
