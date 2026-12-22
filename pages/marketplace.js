@@ -25,8 +25,9 @@ const fillFor = (tier) => FILL_STYLES[tier] || FILL_STYLES.other;
 const brickStyle = (f) => ({
   backgroundColor: f.bg,
   backgroundImage: `linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)), url(${f.image})`,
-  backgroundSize: "cover",
-  backgroundPosition: "center",
+  backgroundSize: "100% 100%, 760px auto",
+  backgroundRepeat: "no-repeat, repeat",
+  backgroundPosition: "center, left top",
 });
 
 // Works out a picture's shape (height / width) so similar shapes can be placed together
