@@ -8,6 +8,10 @@ import { getOrigUrl, baseUrl, tagOrig } from "./cropTags";
 import { adjustOvernight } from "./eventDates";
 import RichTextArea from "./RichTextArea";
 
+// Reads a saved date like "2027-12-24" as that exact calendar day (not shifted a day by the time zone).
+const dayOf = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s); };
+
+
 const EVENT_CATEGORIES = ["Music Event","Pop Up Shop","Business Expo","Fashion Show","Spoken Word","Meet & Greet","Art Show","Dance Event","Party","Classes","Paint & Sip","Festival","Corporate Event","Wedding","Birthday","Fundraiser","Community Event","Sports Event","Recording Studio","Venue","Other"];
 const FLYER_PLACEHOLDERS = ["/default-logos/EPM-PH1.png", "/default-logos/EPM-PH2.png", "/default-logos/EPM-PH3.png"];
 const BLANK_EPM_EVENT = { event_name: "", event_date: "", event_end_date: "", event_start_time: "", event_end_time: "", venue: "", venue_address: "", event_type: "", category: "", description: "", info_url: "", flyer_url: "", price: "" };
@@ -346,7 +350,7 @@ function clearFormDraft() { if (typeof window !== "undefined") window.localStora
                 <div>
                   <p style={{ margin: 0, fontWeight: "bold", fontSize: 14 }}>{ev.event_name}</p>
                   {ev.category && <p style={{ margin: "1px 0 0", fontSize: 11, color: "#701890", fontWeight: "bold" }}>{ev.category}</p>}
-                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "#888" }}>{ev.event_date ? new Date(ev.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Date TBD"}{ev.event_start_time && ` · ${formatEventTime(ev.event_start_time)}`}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "#888" }}>{ev.event_date ? dayOf(ev.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Date TBD"}{ev.event_start_time && ` · ${formatEventTime(ev.event_start_time)}`}</p>
                   {ev.venue && <p style={{ margin: "2px 0 0", fontSize: 12, color: "#aaa" }}>{ev.venue}</p>}
                 </div>
               </div>
