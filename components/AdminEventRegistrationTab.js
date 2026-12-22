@@ -15,14 +15,16 @@ const card = { border: "1px solid #e5e7eb", borderRadius: 12, padding: 14, margi
 const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return arr; const c = [...arr]; [c[i], c[j]] = [c[j], c[i]]; return c; };
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
 
-const fld = (label, required = false, kind = "text", half = false) => ({ id: uid(), label, kind, required, half });
+const fld = (label, required = false, kind = "text", half = false, options) => ({ id: uid(), label, kind, required, half, ...(options ? { options } : {}) });
 const rate = (group, label, price, note = "") => ({ id: uid(), group, label, price, note });
 
-function templateConfig() {
+function vendorTemplate() {
   return {
+    category: "vendor",
     eventTitle: "Your Event Name",
     eventSubtitle: "Vendor Registration",
     footerText: "See you at the event!",
+    terms: { buttonLabel: "Terms & Conditions", title: "Vendor Terms & Conditions", body: "Paste your full Vendor Terms & Conditions here." },
     blocks: [
       { id: uid(), type: "flyer", title: "Event Flyer", images: [] },
       { id: uid(), type: "fields", title: "VENDOR APPLICATION", fields: [
@@ -35,12 +37,69 @@ function templateConfig() {
         rate("8 Hour (Full Day)", "Half Booth - Early Bird", 75), rate("8 Hour (Full Day)", "Half Booth - On Time", 85),
         rate("8 Hour (Full Day)", "Full Booth - Early Bird", 119), rate("8 Hour (Full Day)", "Full Booth - On Time", 130),
       ] },
+      { id: uid(), type: "rates", title: "WALL RATES", note: "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee. (Sample prices: edit them here.)", optional: true, items: [
+        rate("4 Hour / Canvas Size Entry Options", "Early Bird", 32), rate("4 Hour / Canvas Size Entry Options", "On Time", 38),
+        rate("8 Hour / Canvas Size Entry Options", "Early Bird", 42), rate("8 Hour / Canvas Size Entry Options", "On Time", 48),
+      ] },
       { id: uid(), type: "fields", title: "ATTACHMENTS", fields: [fld("Attach documents (business license, ID, product photos)", false, "file")] },
       { id: uid(), type: "fields", title: "", fields: [fld("How did you hear about this event?", false, "textarea")] },
       { id: uid(), type: "agreement", title: "AGREEMENT", body: "I/We have read, understood & accepted the terms, conditions, rules & regulations of this event. I/We understand that this contract becomes legally binding upon acceptance by the event host.", checkboxLabel: "I agree to the terms above", signatureLabel: "Authorized Signature (type your full name)", titleLabel: "Title", dateLabel: "Date" },
     ],
     payment: {
       title: "METHOD OF PAYMENT",
+      stripeFeeLabel: "Transaction fee",
+      stripeFeePercent: 0,
+      stripeFeeFlat: 0,
+      methods: [
+        { id: uid(), label: "Credit / Debit Card (Stripe)", kind: "stripe", detail: "" },
+        { id: uid(), label: "Cash App", kind: "cashapp", detail: "$Meta4rikalMindz" },
+        { id: uid(), label: "Venmo", kind: "venmo", detail: "@Meta4rikal-Mindz" },
+      ],
+      feeNotice: "Heads up: if you pay through Stripe, a registration fee and a Stripe transaction fee may apply to your total. Other payment options may have their own fees.",
+    },
+  };
+}
+
+
+const PERFORMER_TALENTS = ["Solo Music Artist", "Band / Group", "Singer", "Rapper / MC", "Spoken Word / Poet", "DJ", "Dancer / Dance Group", "Model", "Comedian", "Other"];
+function performerTemplate() {
+  const txt = (title, body) => ({ id: uid(), type: "text", title, body });
+  return {
+    category: "performer",
+    eventTitle: "Your Event Name",
+    eventSubtitle: "Music & Performance Registration",
+    footerText: "God bless, and see you at the show!",
+    terms: { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "Paste your full Music & Performance Terms & Conditions here." },
+    blocks: [
+      { id: uid(), type: "flyer", title: "Event Flyer", images: [] },
+      txt("EVENT DETAILS", "This is a family friendly expo / art exhibition featuring local creative artists, crafters, designers, creative small business owners, authors, poets, musicians and more. It is an evening of networking, marketing, promotion and sales of creative products and services, with entertainment, food, drinks and fun.\n\nThis event is produced by [your company] to bring exposure to local talent and creative business owners!\n\nWe expect a large attendance and will advertise in local newspapers and on popular online social/event sites."),
+      txt("EVENT LOCATION", "[Venue name]\n[Street address]\n[City, State ZIP]\n\n[Neighborhood description, closest subway/bus lines and parking directions.]"),
+      txt("SETUP / BREAKDOWN", "The venue doors open at [time] for artists/performers who need to set up early. The event runs [start time] - [end time]. Performers get 15-30 minutes (depending on set time) to set up before their set and must remove all equipment from the premises by [time]."),
+      txt("REGISTRATION / EVENT FEE", "To perform, either bring at least 5 guests who pre-purchase tickets before the day of the event (you perform free), or pay the Performance Fee.\n\nIf you pay the fee and at least 5 guests attend for you, your fee is refunded.\n\nIf you draw more than 10 guests, we pay you 1/2 of the door profits after the 10th."),
+      txt("TICKET & PROMO LINKS", "TICKETS: [link]\nFACEBOOK PROMO LINK: [link]\nWEBSITE: [link]\n\nIf you perform, please use these links to draw a crowd."),
+      txt("PERFORMER REQUIREMENTS", "Each performer must bring all equipment needed. We provide a stage and a back line. The DJ will have speakers, an amp and a mic for poets. Bands must bring their own mics, amps, tools, extension cords, etc. More information will be sent later as the event gets closer."),
+      { id: uid(), type: "fields", title: "PERFORMER APPLICATION", fields: [
+        fld("Stage Name / Pseudonym", true), fld("Contact Name", true),
+        fld("Talent Category", true, "select", false, PERFORMER_TALENTS), fld("Genre / Style"),
+        fld("Group / Band Member Names (tap Add another name)", false, "list"),
+        fld("Phone", true, "phone"), fld("E-mail", true, "email"),
+        fld("City", false, "text", true), fld("State", false, "text", true),
+        fld("Website / Social Media Names"), fld("Links to Music or Video Samples", false, "textarea"),
+        fld("Short Bio", false, "textarea"),
+        fld("Set Length Requested", false, "select", false, ["10 minutes", "15 minutes", "20 minutes", "30 minutes", "45 minutes", "Other (tell us below)"]),
+        fld("Equipment You Will Bring", false, "textarea"), fld("Special Technical Needs", false, "textarea"),
+        fld("How will you meet the performing requirement?", true, "select", false, ["I will bring at least 5 guests with pre-purchased tickets (perform free)", "I will pay the Performance Fee"]),
+      ] },
+      { id: uid(), type: "rates", title: "PERFORMANCE FEE", note: "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)", optional: true, items: [rate("", "Performance Fee (refunded if 5+ guests attend)", 30)] },
+      { id: uid(), type: "fields", title: "ATTACHMENTS", fields: [fld("Attach photos, press kit or music/video samples", false, "file")] },
+      { id: uid(), type: "fields", title: "", fields: [fld("How did you hear about this event?", false, "textarea")] },
+      { id: uid(), type: "agreement", title: "AGREEMENT", body: "I have read, understood & accepted the terms, conditions, rules & regulations of this event. I understand that I must bring all equipment I need and remove it by the posted time.", checkboxLabel: "I agree to the terms above", signatureLabel: "Signature (type your full name)", titleLabel: "Title / Group Name", dateLabel: "Date" },
+    ],
+    payment: {
+      title: "METHOD OF PAYMENT",
+      stripeFeeLabel: "Transaction fee",
+      stripeFeePercent: 0,
+      stripeFeeFlat: 0,
       methods: [
         { id: uid(), label: "Credit / Debit Card (Stripe)", kind: "stripe", detail: "" },
         { id: uid(), label: "Cash App", kind: "cashapp", detail: "$Meta4rikalMindz" },
@@ -113,12 +172,18 @@ function BlockEditor({ block, onChange, setMsg }) {
               <Row>
                 <select style={{ ...inp, width: "auto", marginBottom: 0 }} value={f.kind} onChange={(e) => set({ fields: block.fields.map((x, k) => (k === i ? { ...x, kind: e.target.value } : x)) })}>
                   <option value="text">Short text</option><option value="textarea">Long text</option><option value="email">Email</option>
-                  <option value="phone">Phone</option><option value="date">Date</option><option value="file">Attach files</option>
+                  <option value="phone">Phone</option><option value="date">Date</option><option value="select">Choice list (pick one)</option><option value="list">Add-more list (e.g. member names)</option><option value="file">Attach files</option>
                 </select>
                 <label style={{ fontSize: 13 }}><input type="checkbox" checked={!!f.required} onChange={(e) => set({ fields: block.fields.map((x, k) => (k === i ? { ...x, required: e.target.checked } : x)) })} /> Required</label>
                 <label style={{ fontSize: 13 }}><input type="checkbox" checked={!!f.half} onChange={(e) => set({ fields: block.fields.map((x, k) => (k === i ? { ...x, half: e.target.checked } : x)) })} /> Half width</label>
                 <Controls i={i} len={block.fields.length} onMove={(d) => set({ fields: move(block.fields, i, d) })} onDelete={() => set({ fields: block.fields.filter((_, k) => k !== i) })} />
               </Row>
+              {f.kind === "select" && (
+                <div style={{ marginTop: 8 }}>
+                  <label style={lbl}>Choices (one per line)</label>
+                  <textarea style={{ ...inp, minHeight: 90 }} value={(f.options || []).join("\n")} onChange={(e) => set({ fields: block.fields.map((x, k) => (k === i ? { ...x, options: e.target.value.split("\n") } : x)) })} />
+                </div>
+              )}
             </div>
           ))}
           <button type="button" style={btn(LIME)} onClick={() => set({ fields: [...(block.fields || []), fld("New field")] })}>＋ Add field</button>
@@ -129,6 +194,7 @@ function BlockEditor({ block, onChange, setMsg }) {
         <div>
           <label style={lbl}>Note under the title (dates, rules)</label>
           <textarea style={{ ...inp, minHeight: 70 }} value={block.note || ""} onChange={(e) => set({ note: e.target.value })} />
+          <label style={{ fontSize: 13, display: "block", marginBottom: 10 }}><input type="checkbox" checked={!!block.optional} onChange={(e) => set({ optional: e.target.checked })} /> Optional (the person may choose nothing here)</label>
           {(block.items || []).map((it, i) => (
             <div key={it.id} style={{ background: "#fafafa", border: "1px solid #eee", borderRadius: 8, padding: 8, marginBottom: 8 }}>
               <input style={inp} placeholder="Group heading (e.g. 8 Hour (Full Day))" value={it.group || ""} onChange={(e) => set({ items: block.items.map((x, k) => (k === i ? { ...x, group: e.target.value } : x)) })} />
@@ -189,7 +255,7 @@ export default function AdminEventRegistrationTab() {
   }, []);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 6000); return () => clearTimeout(t); }, [msg]);
 
-  const startNew = () => setEditing({ title: "New Event Registration", is_active: false, epm_event_id: "", config: templateConfig() });
+  const startNew = (kind) => setEditing({ title: kind === "performer" ? "New Music & Performance Registration" : "New Vendor Registration", is_active: false, epm_event_id: "", config: kind === "performer" ? performerTemplate() : vendorTemplate() });
 
   const save = async () => {
     setBusy(true);
@@ -225,6 +291,8 @@ export default function AdminEventRegistrationTab() {
   };
   const pay = cfg.payment || { title: "METHOD OF PAYMENT", methods: [], feeNotice: "" };
   const setPay = (patch) => setCfg({ payment: { ...pay, ...patch } });
+  const terms = cfg.terms || {};
+  const setTerms = (patch) => setCfg({ terms: { ...terms, ...patch } });
 
   // ───────── Registrations list ─────────
   if (viewing) {
@@ -254,7 +322,7 @@ export default function AdminEventRegistrationTab() {
             </div>
             {openReg === r.id && (
               <div style={{ marginTop: 10, fontSize: 14 }}>
-                {Object.entries(r.answers || {}).map(([k, v]) => <div key={k} style={{ marginBottom: 4 }}><strong>{labelFor(k)}:</strong> {v === true ? "Yes" : String(v)}</div>)}
+                {Object.entries(r.answers || {}).map(([k, v]) => <div key={k} style={{ marginBottom: 4 }}><strong>{labelFor(k)}:</strong> {v === true ? "Yes" : Array.isArray(v) ? v.join(", ") : String(v)}</div>)}
                 {(r.selections || []).length > 0 && (
                   <div style={{ marginTop: 8 }}><strong>Chosen:</strong>
                     {r.selections.map((s) => <div key={s.id}>• {s.group ? s.group + " - " : ""}{s.label} × {s.qty} = ${(s.price * s.qty).toFixed(2)}</div>)}
@@ -296,6 +364,11 @@ export default function AdminEventRegistrationTab() {
             <option value="">None</option>
             {epmEvents.map((ev) => <option key={ev.id} value={ev.id}>{ev.event_name} ({ev.event_date})</option>)}
           </select>
+          <label style={lbl}>Registration type (decides which Home button opens it)</label>
+          <select style={inp} value={cfg.category || "vendor"} onChange={(e) => setCfg({ category: e.target.value })}>
+            <option value="vendor">💊 Vendor Registration</option>
+            <option value="performer">🎭 Music & Performance Registration</option>
+          </select>
           <label style={{ fontSize: 14, fontWeight: "bold" }}>
             <input type="checkbox" checked={!!editing.is_active} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} /> Open for registration (shows the 💊 button on Home)
           </label>
@@ -327,6 +400,17 @@ export default function AdminEventRegistrationTab() {
         </div>
 
         <div style={card}>
+          <h4 style={{ margin: "0 0 4px" }}>📜 Terms & Conditions (opens from a button on the page)</h4>
+          <p style={{ margin: "0 0 8px", fontSize: 12, color: "#777" }}>Leave the text empty to hide the button.</p>
+          <label style={lbl}>Button wording</label>
+          <input style={inp} value={terms.buttonLabel || ""} onChange={(e) => setTerms({ buttonLabel: e.target.value })} />
+          <label style={lbl}>Window title</label>
+          <input style={inp} value={terms.title || ""} onChange={(e) => setTerms({ title: e.target.value })} />
+          <label style={lbl}>Full terms text</label>
+          <textarea style={{ ...inp, minHeight: 220 }} value={terms.body || ""} onChange={(e) => setTerms({ body: e.target.value })} />
+        </div>
+
+        <div style={card}>
           <h4 style={{ margin: "0 0 8px" }}>Payment options (shown under the contract)</h4>
           <label style={lbl}>Section title</label>
           <input style={inp} value={pay.title || ""} onChange={(e) => setPay({ title: e.target.value })} />
@@ -345,6 +429,12 @@ export default function AdminEventRegistrationTab() {
           <button type="button" style={btn(LIME)} onClick={() => setPay({ methods: [...(pay.methods || []), { id: uid(), label: "New option", kind: "other", detail: "" }] })}>＋ Add payment option</button>
           <label style={{ ...lbl, marginTop: 12 }}>ⓘ Fee notice (the caution about Stripe and registration fees)</label>
           <textarea style={{ ...inp, minHeight: 80 }} value={pay.feeNotice || ""} onChange={(e) => setPay({ feeNotice: e.target.value })} />
+          <label style={{ ...lbl, marginTop: 8 }}>Card (Stripe) fee: added to the total ONLY when the person pays by card. Leave both at 0 for no fee.</label>
+          <input style={inp} placeholder="Fee line name on the receipt" value={pay.stripeFeeLabel || ""} onChange={(e) => setPay({ stripeFeeLabel: e.target.value })} />
+          <Row>
+            <input style={{ ...inp, width: 110, marginBottom: 0 }} type="number" min="0" step="0.01" value={pay.stripeFeePercent ?? 0} onChange={(e) => setPay({ stripeFeePercent: e.target.value })} /><span>% of the total</span>
+            <span>+ $</span><input style={{ ...inp, width: 110, marginBottom: 0 }} type="number" min="0" step="0.01" value={pay.stripeFeeFlat ?? 0} onChange={(e) => setPay({ stripeFeeFlat: e.target.value })} /><span>flat</span>
+          </Row>
         </div>
 
         <button style={{ ...btn(), width: "100%", padding: 14, fontSize: 15 }} disabled={busy} onClick={save}>{busy ? "Saving…" : "💾 Save form"}</button>
@@ -358,12 +448,12 @@ export default function AdminEventRegistrationTab() {
       <h3 style={{ margin: "0 0 6px" }}>💊 Event Registration</h3>
       <p style={{ color: "#666", fontSize: 14, marginTop: 0 }}>Build the registration page for an EPM Event. When a form is open, the 💊 button shows on Home.</p>
       {msg && <p style={{ background: "#f3f4f6", padding: 10, borderRadius: 8 }}>{msg}</p>}
-      <button style={btn()} onClick={startNew}>＋ New registration form</button>
+      <Row><button style={btn()} onClick={() => startNew("vendor")}>＋ 💊 Vendor form</button><button style={btn()} onClick={() => startNew("performer")}>＋ 🎭 Music & Performance form</button></Row>
       <div style={{ marginTop: 14 }}>
         {forms.length === 0 && <p style={{ color: "#888" }}>No forms yet.</p>}
         {forms.map((f) => (
           <div key={f.id} style={card}>
-            <strong>{f.title}</strong> <span style={{ fontSize: 12, fontWeight: "bold", color: f.is_active ? "#15803d" : "#888" }}>{f.is_active ? "● OPEN" : "○ closed"}</span>
+            <strong>{f.config?.category === "performer" ? "🎭" : "💊"} {f.title}</strong> <span style={{ fontSize: 12, fontWeight: "bold", color: f.is_active ? "#15803d" : "#888" }}>{f.is_active ? "● OPEN" : "○ closed"}</span>
             <Row>
               <button style={btn()} onClick={() => setEditing(f)}>Edit</button>
               <button style={btn(LIME)} onClick={() => openRegs(f)}>Registrations ({f.registration_count})</button>
