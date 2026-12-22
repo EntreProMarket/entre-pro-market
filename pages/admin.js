@@ -5,13 +5,14 @@ import { supabase } from "../lib/supabaseClient";
 import { useRouter } from "next/router";
 import AdminShopTab from "../components/AdminShopTab";
 import AdminEpmEventsTab from "../components/AdminEpmEventsTab";
+import AdminEventRegistrationTab from "../components/AdminEventRegistrationTab";
 import AdminNewsTab from "../components/AdminNewsTab";
 import AdminMessagingTab from "../components/AdminMessagingTab";
 import AdminBusinessEmailTab from "../components/AdminBusinessEmailTab";
 import AdminOrdersTab from "../components/AdminOrdersTab";
 import AdminReportsTab from "../components/AdminReportsTab";
 
-const TABS = ["Overview", "Plans & Pricing", "Public Users", "Free Vendors", "Premium Vendors", "Featured Vendors", "Basic Organizers", "Pro Organizers", "Elite Organizers", "Ads", "EPM Events", "Shop", "Community & News", "Messaging", "Business Email", "Reports", "Orders", "Exports", "Settings"];
+const TABS = ["Overview", "Plans & Pricing", "Public Users", "Free Vendors", "Premium Vendors", "Featured Vendors", "Basic Organizers", "Pro Organizers", "Elite Organizers", "Ads", "EPM Events", "Event Registration", "Shop", "Community & News", "Messaging", "Business Email", "Reports", "Orders", "Exports", "Settings"];
 const SEARCHABLE_TABS = ["Public Users", "Free Vendors", "Premium Vendors", "Featured Vendors", "Basic Organizers", "Pro Organizers", "Elite Organizers"];
 
 export default function AdminDashboard() {
@@ -529,6 +530,7 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === "Orders" && <AdminOrdersTab adminId={adminId} />}
+        {activeTab === "Event Registration" && <AdminEventRegistrationTab />}
 
         {activeTab === "Basic Organizers" && (
           <div>
