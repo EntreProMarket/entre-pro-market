@@ -86,6 +86,10 @@ export default function HomePage() {
   const [articleZoomSrc, setArticleZoomSrc] = useState(null);
   // ── EPM Shop badge — only shows when at least one admin-added product is active ──
   const [epmShopHasProducts, setEpmShopHasProducts] = useState(false);
+  const [hasRegForm, setHasRegForm] = useState(false);
+  useEffect(() => {
+    supabase.from("event_registration_forms").select("id").eq("is_active", true).limit(1).then(({ data }) => setHasRegForm(!!(data && data.length)));
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -217,6 +221,14 @@ export default function HomePage() {
         .epm-badge-btn > span:last-child { font-size: 11px !important; }
         @media (min-width: 700px) { .epm-badge-btn { width: 112px !important; height: 112px !important; } .epm-badge-btn > span:first-child { font-size: 23px !important; } .epm-badge-btn > span:last-child { font-size: 14px !important; } }
         @media (min-width: 1100px) { .epm-badge-btn { width: 136px !important; height: 136px !important; } .epm-badge-btn > span:first-child { font-size: 28px !important; } .epm-badge-btn > span:last-child { font-size: 17px !important; } }
+        .reg-badge-row { justify-content: flex-start; }
+        @media (min-width: 700px) { .reg-badge-row { justify-content: center; } }
+        .reg-badge-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, #AABB23, #701890); color: white; border: 3px solid white; cursor: pointer; font-weight: bold; line-height: 1.1; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
+        .reg-badge-btn .reg-pill { font-size: 30px; }
+        .reg-badge-btn .reg-txt { font-size: 10px; letter-spacing: 0.3px; }
+        @media (min-width: 700px) { .reg-badge-btn { width: 112px; height: 112px; } .reg-badge-btn .reg-pill { font-size: 40px; } .reg-badge-btn .reg-txt { font-size: 13px; } }
+        @media (min-width: 1100px) { .reg-badge-btn { width: 136px; height: 136px; } .reg-badge-btn .reg-pill { font-size: 48px; } .reg-badge-btn .reg-txt { font-size: 15px; } }
+        @media (prefers-reduced-motion: reduce) { .reg-badge-btn { animation: none; } }
         .section-gap { height: 110px; }
         @media (min-width: 700px) { .section-gap { height: 138px; } }
         @media (min-width: 1100px) { .section-gap { height: 162px; } }
@@ -343,7 +355,14 @@ export default function HomePage() {
           )}
         </div>
 
-        <div className="section-gap" />
+        {hasRegForm ? (
+          <div className="epm-badge-row reg-badge-row">
+            <button className="reg-badge-btn" onClick={() => router.push("/event-registration")} title="Event Registration">
+              <span className="reg-pill">💊</span>
+              <span className="reg-txt">REGISTER</span>
+            </button>
+          </div>
+        ) : <div className="section-gap" />}
 
         <div style={{ marginBottom: 32 }}>
           <h2 style={{ fontSize: 18, marginBottom: 14 }}>📰 Community & News</h2>
