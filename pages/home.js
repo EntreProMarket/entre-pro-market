@@ -9,12 +9,17 @@ import PageFooter from "../components/PageFooter";
 import ZoomableLightbox from "../components/ZoomableLightbox";
 import LinkedText from "../components/LinkedText";
 
+// Reads a saved date like "2027-12-24" as that exact calendar day (not shifted a day by the time zone).
+const dayOf = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s); };
+
+
 // Light brick texture behind the empty-space block (picture files live in /public). 0.6 = how much white is laid over the bricks.
 const brickBg = (image, fallback) => ({
   backgroundColor: fallback,
   backgroundImage: `linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)), url(${image})`,
-  backgroundSize: "cover",
-  backgroundPosition: "center",
+  backgroundSize: "100% 100%, 760px auto",
+  backgroundRepeat: "no-repeat, repeat",
+  backgroundPosition: "center, left top",
 });
 
 // Even grid: every card in a row is the same height. Each picture fills the card from side to side at its own
@@ -287,9 +292,13 @@ export default function HomePage() {
                   <div style={{ backgroundColor: "white" }}>
                     {vendor.logo_url ? <img src={vendor.logo_url} alt={vendor.business_name} style={{ width: "100%", height: "auto", display: "block" }} /> : <div style={{ width: "100%", height: 120, backgroundColor: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", color: "#bbb", fontSize: 13 }}>No Image</div>}
                   </div>
-                  <div style={{ padding: 12, flex: 1 }}>
+                  <div style={{ padding: 12 }}>
                     <h3 style={{ margin: "0 0 4px", fontSize: 14 }}>{vendor.business_name}</h3>
                     <p style={{ margin: 0, color: "#888", fontSize: 12 }}>{vendor.category} · {vendor.city}</p>
+                  </div>
+                  {/* Light lime bricks fill any extra height when neighbors in the row are taller (nothing shows on a one-column phone) */}
+                  <div className="adfill" style={{ flex: 1, minHeight: 0, ...brickBg("/brick-lime.jpg", "#f4f8dc"), color: "#5f6b0c" }}>
+                    <div className="adlabel"><span>📢 Ad space available</span></div>
                   </div>
                 </div>
               ))}
@@ -369,7 +378,7 @@ export default function HomePage() {
               </div>
               <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{selectedEvent.event_name}</h2>
               {selectedEvent.category && <p style={{ margin: "0 0 10px", fontSize: 12, color: "#AABB23", fontWeight: "bold" }}>{selectedEvent.category}</p>}
-              <p style={{ margin: "0 0 6px", fontSize: 14, color: "#701890", fontWeight: "bold" }}>📅 {selectedEvent.event_date ? new Date(selectedEvent.event_date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "TBD"}</p>
+              <p style={{ margin: "0 0 6px", fontSize: 14, color: "#701890", fontWeight: "bold" }}>📅 {selectedEvent.event_date ? dayOf(selectedEvent.event_date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "TBD"}</p>
               {selectedEvent.venue && <p style={{ margin: "0 0 8px", fontSize: 14, color: "#444", whiteSpace: "pre-line" }}>📍 {selectedEvent.venue}{selectedEvent.venue_address ? `\n${selectedEvent.venue_address}` : ""}</p>}
               {selectedEvent.price && <p style={{ margin: "0 0 8px", fontSize: 14, color: "#701890", fontWeight: "bold", whiteSpace: "pre-line" }}>💵 {selectedEvent.price}</p>}
               {selectedEvent.description && <p style={{ margin: "0 0 20px", fontSize: 14, color: "#444", lineHeight: 1.6, whiteSpace: "pre-wrap" }}><LinkedText text={selectedEvent.description} allowLinks /></p>}
