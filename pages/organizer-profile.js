@@ -14,6 +14,10 @@ import RichTextArea from "../components/RichTextArea";
 import CityStateFields from "../components/CityStateFields";
 import { stripLinks, stripLinksAndPhones, isPaidAccount } from "../lib/linkRules";
 
+// Reads a saved date like "2027-12-24" as that exact calendar day (not shifted a day by the time zone).
+const dayOf = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s); };
+
+
 // One stable preview URL per file. (Making a new one on every render made photos reload and
 // "stick" while you dragged them.)
 const previewUrlCache = new WeakMap();
@@ -815,7 +819,7 @@ export default function OrganizerProfile() {
                     <div>
                       <p style={{ margin: 0, fontWeight: "bold", fontSize: 14 }}>{ev.event_name}</p>
                       {ev.category && <p style={{ margin: "1px 0 0", fontSize: 11, color: "#AABB23", fontWeight: "bold" }}>{ev.category}</p>}
-                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#888" }}>{ev.event_date ? new Date(ev.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Date TBD"}{ev.event_start_time && ` · ${formatTime(ev.event_start_time)}`}</p>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#888" }}>{ev.event_date ? dayOf(ev.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Date TBD"}{ev.event_start_time && ` · ${formatTime(ev.event_start_time)}`}</p>
                       {ev.venue && <p style={{ margin: "2px 0 0", fontSize: 12, color: "#aaa" }}>{ev.venue}</p>}
                     </div>
                   </div>
