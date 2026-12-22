@@ -26,11 +26,11 @@ export default async function handler(req, res) {
       const session = await stripe.checkout.sessions.retrieve(sessionId);
       const regId = session.metadata?.registration_id;
       if (!regId) return res.status(400).json({ error: "That is not a registration payment." });
-      const { data: reg } = await admin.from("event_registrations").select("id, user_id, status").eq("id", regId).maybeSingle();
+      const { data: reg } = await admin.from("event_registrations").select("id, user_id, status, selections, total_cents, fee_cents, payment_method").eq("id", regId).maybeSingle();
       if (!reg || reg.user_id !== user.id) return res.status(403).json({ error: "That is not your registration." });
       const paid = session.payment_status === "paid";
       if (paid && reg.status !== "paid") await admin.from("event_registrations").update({ status: "paid" }).eq("id", regId);
-      return res.status(200).json({ ok: true, paid });
+      return res.status(200).json({ ok: true, paid, receipt: { selections: reg.selections || [], total_cents: reg.total_cents || 0, fee_cents: reg.fee_cents || 0, payment_method: reg.payment_method || "" } });
     }
 
     if (action !== "submit") return res.status(400).json({ error: "Unknown action." });
@@ -54,8 +54,15 @@ export default async function handler(req, res) {
             if (f.required && !files.some((x) => x.field === f.id)) return res.status(400).json({ error: `Please attach a file for "${f.label}".` });
             continue;
           }
+          if (f.kind === "list") {
+            const names = (Array.isArray(answers[f.id]) ? answers[f.id] : []).map((x) => clean(x, 100).trim()).filter(Boolean).slice(0, 20);
+            if (f.required && !names.length) return res.status(400).json({ error: `Please add at least one name for "${f.label}".` });
+            cleanAnswers[f.id] = names;
+            continue;
+          }
           const v = clean(answers[f.id], f.kind === "textarea" ? 3000 : 300).trim();
           if (f.required && !v) return res.status(400).json({ error: `Please fill in "${f.label}".` });
+          if (v && f.kind === "select" && !(f.options || []).includes(v)) return res.status(400).json({ error: `Please pick one of the choices for "${f.label}".` });
           if (v && f.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return res.status(400).json({ error: `"${f.label}" does not look like a valid email.` });
           cleanAnswers[f.id] = v;
         }
@@ -72,7 +79,8 @@ export default async function handler(req, res) {
     }
 
     // The total comes from the saved prices only
-    const items = blocks.filter((b) => b.type === "rates").flatMap((b) => b.items || []);
+    const rateBlocks = blocks.filter((b) => b.type === "rates");
+    const items = rateBlocks.flatMap((b) => b.items || []);
     const picked = [];
     let totalCents = 0;
     for (const s of Array.isArray(selections) ? selections : []) {
@@ -83,16 +91,25 @@ export default async function handler(req, res) {
       totalCents += cents * qty;
       picked.push({ id: it.id, label: clean(it.label, 200), group: clean(it.group, 100), price: cents / 100, qty });
     }
-    if (items.length && !picked.length) return res.status(400).json({ error: "Please choose at least one option." });
+    for (const rb of rateBlocks) {
+      if (rb.optional) continue;
+      const ids = (rb.items || []).map((i) => i.id);
+      if (ids.length && !picked.some((p) => ids.includes(p.id))) return res.status(400).json({ error: `Please choose at least one option under "${rb.title || "price options"}".` });
+    }
 
     const methods = form.config?.payment?.methods || [];
     const method = methods.find((m) => m.id === paymentMethod);
     if (totalCents > 0 && !method) return res.status(400).json({ error: "Please choose a payment method." });
-    if (method?.kind === "stripe" && totalCents > 0 && totalCents < 50) return res.status(400).json({ error: "Card payments need a total of at least $0.50." });
+    // Card fee (set in Admin → Payment options): added only when the person pays by card
+    const payCfg = form.config?.payment || {};
+    let feeCents = 0;
+    if (method?.kind === "stripe" && totalCents > 0) feeCents = Math.round((totalCents * (Number(payCfg.stripeFeePercent) || 0)) / 100) + Math.round((Number(payCfg.stripeFeeFlat) || 0) * 100);
+    const chargeCents = totalCents + feeCents;
+    if (method?.kind === "stripe" && totalCents > 0 && chargeCents < 50) return res.status(400).json({ error: "Card payments need a total of at least $0.50." });
 
     const { data: reg, error: insertError } = await admin
       .from("event_registrations")
-      .insert([{ form_id: form.id, user_id: user.id, answers: cleanAnswers, selections: picked, attachments: files, total_cents: totalCents, payment_method: method ? method.label : null, status: "submitted" }])
+      .insert([{ form_id: form.id, user_id: user.id, answers: cleanAnswers, selections: picked, attachments: files, total_cents: totalCents, fee_cents: feeCents, payment_method: method ? method.label : null, status: "submitted" }])
       .select("id")
       .single();
     if (insertError) return res.status(500).json({ error: "Could not save your registration. Please try again." });
@@ -104,16 +121,20 @@ export default async function handler(req, res) {
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         customer_email: user.email || undefined,
-        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: totalCents, product_data: { name: `${clean(form.title, 120)} - registration` } } }],
+        line_items: [
+          ...picked.map((p) => ({ quantity: p.qty, price_data: { currency: "usd", unit_amount: Math.round(p.price * 100), product_data: { name: `${p.group ? p.group + " - " : ""}${p.label}`.slice(0, 120) } } })),
+          ...(feeCents > 0 ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: feeCents, product_data: { name: clean(payCfg.stripeFeeLabel || "Transaction fee", 80) } } }] : []),
+        ],
+        ...(user.email ? { payment_intent_data: { receipt_email: user.email, description: clean(form.title, 120) } } : {}),
         metadata: { registration_id: reg.id, form_id: form.id },
         success_url: `${origin}/event-registration?form=${form.id}&paid=1&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/event-registration?form=${form.id}&canceled=1`,
       });
       await admin.from("event_registrations").update({ stripe_session_id: session.id }).eq("id", reg.id);
-      return res.status(200).json({ ok: true, registrationId: reg.id, url: session.url, totalCents });
+      return res.status(200).json({ ok: true, registrationId: reg.id, url: session.url, totalCents: chargeCents, feeCents });
     }
 
-    return res.status(200).json({ ok: true, registrationId: reg.id, totalCents, method: method ? { label: method.label, kind: method.kind, detail: method.detail || "" } : null });
+    return res.status(200).json({ ok: true, registrationId: reg.id, totalCents, items: picked, method: method ? { label: method.label, kind: method.kind, detail: method.detail || "" } : null });
   } catch (err) {
     console.error("event-registration error:", err);
     return res.status(500).json({ error: "Something went wrong. Please try again." });
