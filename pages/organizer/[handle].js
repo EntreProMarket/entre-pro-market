@@ -11,6 +11,10 @@ import { isPaidAccount } from "../../lib/linkRules";
 import ReportButton from "../../components/ReportButton";
 import BlockButton from "../../components/BlockButton";
 
+// Reads a saved date like "2027-12-24" as that exact calendar day (not shifted a day by the time zone).
+const dayOf = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s); };
+
+
 // Rotates display order on each page visit (Fisher-Yates) — same idea as
 // vendor listing rotation, applied to Portfolio order.
 function shuffleArray(arr) {
@@ -336,7 +340,7 @@ export default function OrganizerPublicProfile() {
                 <div style={{ padding: 12 }}>
                   <h4 style={{ margin: "0 0 4px", fontSize: 14 }}>{event.event_name}</h4>
                   {event.category && <p style={{ margin: "0 0 2px", fontSize: 11, color: "#AABB23", fontWeight: "bold" }}>{event.category}</p>}
-                  <p style={{ margin: "0 0 2px", fontSize: 12, color: "#701890", fontWeight: "bold" }}>📅 {event.event_date ? new Date(event.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "TBD"}</p>
+                  <p style={{ margin: "0 0 2px", fontSize: 12, color: "#701890", fontWeight: "bold" }}>📅 {event.event_date ? dayOf(event.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "TBD"}</p>
                   {event.venue && <p style={{ margin: 0, color: "#888", fontSize: 12, whiteSpace: "pre-line" }}>📍 {event.venue}{event.venue_address ? `\n${event.venue_address}` : ""}</p>}
                   {event.price && <p style={{ margin: "2px 0 0", color: "#AABB23", fontSize: 12, fontWeight: "bold" }}>💵 {event.price}</p>}
                 </div>
@@ -392,7 +396,7 @@ export default function OrganizerPublicProfile() {
               </div>
               <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{selectedEvent.event_name}</h2>
               {selectedEvent.category && <p style={{ margin: "0 0 10px", fontSize: 12, color: "#AABB23", fontWeight: "bold" }}>{selectedEvent.category}</p>}
-              <p style={{ margin: "0 0 6px", fontSize: 14, color: "#701890", fontWeight: "bold" }}>📅 {selectedEvent.event_date ? new Date(selectedEvent.event_date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "TBD"}</p>
+              <p style={{ margin: "0 0 6px", fontSize: 14, color: "#701890", fontWeight: "bold" }}>📅 {selectedEvent.event_date ? dayOf(selectedEvent.event_date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "TBD"}</p>
               {(selectedEvent.event_start_time || selectedEvent.event_end_time) && <p style={{ margin: "0 0 8px", fontSize: 13, color: "#555" }}>🕐 {formatTime(selectedEvent.event_start_time)}{selectedEvent.event_end_time && ` – ${formatTime(selectedEvent.event_end_time)}`}</p>}
               {selectedEvent.venue && <p style={{ margin: "0 0 8px", fontSize: 14, color: "#444", whiteSpace: "pre-line" }}>📍 {selectedEvent.venue}{selectedEvent.venue_address ? `\n${selectedEvent.venue_address}` : ""}</p>}
               {selectedEvent.price && <p style={{ margin: "0 0 8px", fontSize: 14, color: "#701890", fontWeight: "bold" }}>💵 {selectedEvent.price}</p>}
