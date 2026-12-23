@@ -242,13 +242,12 @@ export default function HomePage() {
         .reg-badge-row { justify-content: space-between; align-items: center; }
         .reg-badge-btn.reg-vendor { margin-left: auto; }
         @media (min-width: 700px) { .reg-badge-row { justify-content: center; gap: 56px; } .reg-badge-btn.reg-vendor { margin-left: 0; } }
-        .reg-badge-btn { display: block; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, #AABB23, #701890); border: 3px solid white; cursor: pointer; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
-        .reg-badge-btn.reg-perf { background: linear-gradient(135deg, #701890, #AABB23); }
+        .reg-badge-btn { display: block; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(180deg, #701890 0%, #701890 38%, #AABB23 78%, #AABB23 100%); border: 3px solid white; cursor: pointer; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
         @media (min-width: 700px) { .reg-badge-btn { width: 112px; height: 112px; } }
         @media (min-width: 1100px) { .reg-badge-btn { width: 136px; height: 136px; } }
         .reg-svg { width: 100%; height: 100%; display: block; }
-        .reg-top { font-size: 12px; font-weight: 700; fill: #fff; letter-spacing: 0.4px; }
-        .reg-arc { font-family: "Comfortaa", "Quicksand", "Trebuchet MS", sans-serif; font-weight: 300; font-size: 10px; fill: #000; stroke: rgba(255,255,255,0.92); stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; }
+        .reg-top { font-size: 14px; font-weight: 700; fill: #fff; letter-spacing: 0.3px; }
+        .reg-arc { font-family: "Comfortaa", "Quicksand", "Trebuchet MS", sans-serif; font-weight: 300; font-size: 9px; fill: #000; letter-spacing: 0.2px; }
         .reg-flip { display: inline-block; transform: scaleX(-1); }
         @media (prefers-reduced-motion: reduce) { .reg-badge-btn { animation: none; } }
         .section-gap { height: 110px; }
@@ -383,9 +382,9 @@ export default function HomePage() {
             {regKinds.performer && (
               <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration" aria-label="Music & Performance Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-p" d="M 13 50 A 37 37 0 0 0 87 50" /></defs>
-                  <text x="50" y="27" textAnchor="middle" className="reg-top">PERFORM</text>
-                  <text x="50" y="63" textAnchor="middle" fontSize="30">🎭</text>
+                  <defs><path id="reg-arc-p" d="M 9 50 A 41 41 0 0 0 91 50" /></defs>
+                  <text x="50" y="24" textAnchor="middle" className="reg-top">PERFORM</text>
+                  <text x="50" y="68" textAnchor="middle" fontSize="44">🎭</text>
                   <text className="reg-arc"><textPath href="#reg-arc-p" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
                 </svg>
               </button>
@@ -393,9 +392,9 @@ export default function HomePage() {
             {regKinds.vendor && (
               <button className="reg-badge-btn reg-vendor" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration" aria-label="Vendor Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-v" d="M 13 50 A 37 37 0 0 0 87 50" /></defs>
-                  <text x="50" y="27" textAnchor="middle" className="reg-top">VENDOR</text>
-                  <polygon points={starPts(50, 55, 21, 8.6)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.7" strokeLinejoin="round" />
+                  <defs><path id="reg-arc-v" d="M 9 50 A 41 41 0 0 0 91 50" /></defs>
+                  <text x="50" y="24" textAnchor="middle" className="reg-top">VENDOR</text>
+                  <polygon points={starPts(50, 54, 27, 11)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.8" strokeLinejoin="round" />
                   <text className="reg-arc"><textPath href="#reg-arc-v" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
                 </svg>
               </button>
