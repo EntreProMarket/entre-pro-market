@@ -2,7 +2,77 @@
 // Saves a registration. The total is worked out HERE from the saved prices (never trusted from the phone).
 // Picking Stripe starts a Stripe Checkout; "verify" confirms the payment when the person comes back.
 import { createClient } from "@supabase/supabase-js";
-import { sendEmail, registrationEmail, recipients } from "../../lib/sendEmail";
+// ── Email receipts (built in, so no extra file is needed). Needs RESEND_API_KEY in Vercel to actually send. ──// Sends the app's own emails (registration receipts) through Resend.
+// Needs the environment variable RESEND_API_KEY in Vercel (the same Resend account your Supabase email uses). Without it, nothing is sent and nothing breaks.
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cents = (c) => `$${((c || 0) / 100).toFixed(2)}`;
+
+async function sendEmail({ to, subject, html, text }) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { skipped: true };
+  const list = [...new Set((Array.isArray(to) ? to : [to]).filter(Boolean))];
+  if (!list.length) return { skipped: true };
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM || "Entre PRO Market <noreply@entrepromarket.com>", to: list, subject, html, text }),
+    });
+    if (!r.ok) { console.error("sendEmail failed:", r.status, await r.text()); return { ok: false }; }
+    return { ok: true };
+  } catch (e) {
+    console.error("sendEmail error:", e);
+    return { ok: false };
+  }
+}
+
+// The account email, plus any email the person typed on the form
+function recipients(form, answers, accountEmail) {
+  const out = [accountEmail];
+  for (const b of form?.config?.blocks || []) {
+    for (const f of b.fields || []) {
+      if (f.kind === "email" && answers && typeof answers[f.id] === "string" && answers[f.id].includes("@")) out.push(answers[f.id].trim());
+    }
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+
+// kind: "received" (just submitted) or "paid" (payment confirmed)
+function registrationEmail({ form, reg, kind, method }) {
+  const title = form?.config?.eventTitle || form?.title || "Event";
+  const sub = form?.config?.eventSubtitle || "Registration";
+  const feeLabel = form?.config?.payment?.stripeFeeLabel || "Transaction fee";
+  const items = reg?.selections || [];
+  const fee = reg?.fee_cents || 0;
+  const total = (reg?.total_cents || 0) + fee;
+  const ref = String(reg?.id || "").slice(0, 8).toUpperCase();
+
+  let status;
+  if (kind === "paid") status = "✅ Payment received. You are registered!";
+  else if (total === 0) status = "🎉 You are registered!";
+  else if (method?.kind === "stripe") status = "⏳ We received your registration. We will confirm your card payment shortly.";
+  else status = `⏳ Registration received. It stays pending until your ${method?.label || "payment"} is confirmed.`;
+
+  const how = kind !== "paid" && total > 0 && method && method.kind !== "stripe" && method.detail ? `<p style="margin:12px 0;font-size:14px;">Pay with <strong>${esc(method.label)}</strong>: ${esc(method.detail)}</p>` : "";
+
+  const rows = items.map((it) => `<tr><td style="padding:5px 0;">${esc(it.group ? it.group + " - " : "")}${esc(it.label)}${it.qty > 1 ? ` × ${it.qty}` : ""}</td><td style="padding:5px 0;text-align:right;">$${((Number(it.price) || 0) * it.qty).toFixed(2)}</td></tr>`).join("");
+  const feeRow = fee > 0 ? `<tr><td style="padding:5px 0;">${esc(feeLabel)}</td><td style="padding:5px 0;text-align:right;">${cents(fee)}</td></tr>` : "";
+  const table = items.length ? `<table style="width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;">${rows}${feeRow}<tr><td style="padding:8px 0;border-top:1px solid #ddd;font-weight:bold;">${kind === "paid" ? "Total paid" : "Total"}</td><td style="padding:8px 0;border-top:1px solid #ddd;text-align:right;font-weight:bold;color:#701890;">${cents(total)}</td></tr></table>` : "";
+
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#701890,#AABB23);color:white;padding:18px 20px;"><div style="font-size:13px;opacity:.9;">Entre PRO Market</div><div style="font-size:20px;font-weight:bold;">${esc(title)}</div><div style="font-size:14px;">${esc(sub)}</div></div>
+  <div style="padding:18px 20px;"><p style="margin:0 0 6px;font-size:16px;font-weight:bold;">${esc(status)}</p>${how}
+  <div style="font-weight:bold;margin-top:14px;">🧾 ${kind === "paid" ? "Receipt" : "Your order"}</div>${table}
+  <p style="font-size:12px;color:#888;margin:14px 0 0;">Reference: ${esc(ref)}</p></div></div>`;
+
+  const lines = items.map((it) => `- ${it.group ? it.group + " - " : ""}${it.label}${it.qty > 1 ? ` x ${it.qty}` : ""}: $${((Number(it.price) || 0) * it.qty).toFixed(2)}`);
+  if (fee > 0) lines.push(`- ${feeLabel}: ${cents(fee)}`);
+  const text = `${title} - ${sub}\n\n${status}\n\n${lines.join("\n")}\n${items.length ? `Total${kind === "paid" ? " paid" : ""}: ${cents(total)}\n` : ""}\nReference: ${ref}`;
+
+  return { subject: kind === "paid" ? `Receipt: ${title}` : `Registration received: ${title}`, html, text };
+}
+// ── end of email helpers ──
 
 const clean = (v, max = 2000) => String(v ?? "").slice(0, max);
 
