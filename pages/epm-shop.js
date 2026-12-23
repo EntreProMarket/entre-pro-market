@@ -56,7 +56,7 @@ export default function EpmShop() {
             <img src="/logo-circle.png" alt="EntreProMarket" style={{ width: 90, height: 90, objectFit: "contain", borderRadius: "50%", flexShrink: 0 }} />
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
               <button onClick={() => router.push("/home")} style={{ padding: "7px 14px", backgroundColor: "white", color: "#701890", border: "1px solid #701890", borderRadius: 20, cursor: "pointer", fontSize: 13, fontWeight: "bold" }}>🏡 Home</button>
-              <button onClick={() => router.push("/marketplace")} style={{ padding: "7px 14px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontSize: 13, fontWeight: "bold" }}>🛒 Marketplace</button>
+              <button onClick={() => router.push("/marketplace")} style={{ padding: "7px 14px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontSize: 13, fontWeight: "bold" }}><span style={{ filter: "brightness(0)" }}>🛒</span> Marketplace</button>
               {isAdmin && <button onClick={() => router.push("/admin")} style={{ padding: "7px 14px", backgroundColor: "#111", color: "white", border: "1px solid #701890", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>🛠️ Admin Panel</button>}
             </div>
           </div>
