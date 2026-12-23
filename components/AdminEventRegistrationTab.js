@@ -32,13 +32,13 @@ function vendorTemplate() {
         fld("Company Name", true), fld("Contact Name", true), fld("Address"), fld("City", false, "text", true), fld("State", false, "text", true), fld("Zip", false, "text", true),
         fld("Phone", true, "phone"), fld("E-mail", true, "email"), fld("Website"), fld("Description & Genre of Product/Service", true, "textarea"), fld("Facebook, Instagram or Twitter Name"),
       ] },
-      { id: uid(), type: "rates", title: "TABLE/BOOTH RATES", note: "Early Bird fee due by [date]. On Time fee due by [date]. (Sample prices: edit them here.)", items: [
+      { id: uid(), type: "rates", title: "TABLE/BOOTH RATES", note: "", noteHint: "Early Bird fee due by [date]. On Time fee due by [date]. (Sample prices: edit them here.)", items: [
         rate("4 Hour (1/2 Day)", "Half Booth - Early Bird", 52), rate("4 Hour (1/2 Day)", "Half Booth - On Time", 60),
         rate("4 Hour (1/2 Day)", "Full Booth - Early Bird", 82), rate("4 Hour (1/2 Day)", "Full Booth - On Time", 90),
         rate("8 Hour (Full Day)", "Half Booth - Early Bird", 75), rate("8 Hour (Full Day)", "Half Booth - On Time", 85),
         rate("8 Hour (Full Day)", "Full Booth - Early Bird", 119), rate("8 Hour (Full Day)", "Full Booth - On Time", 130),
       ] },
-      { id: uid(), type: "rates", title: "WALL RATES", note: "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee. (Sample prices: edit them here.)", optional: true, items: [
+      { id: uid(), type: "rates", title: "WALL RATES", note: "", noteHint: "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee. (Sample prices: edit them here.)", optional: true, items: [
         rate("4 Hour / Canvas Size Entry Options", "Early Bird", 32), rate("4 Hour / Canvas Size Entry Options", "On Time", 38),
         rate("8 Hour / Canvas Size Entry Options", "Early Bird", 42), rate("8 Hour / Canvas Size Entry Options", "On Time", 48),
       ] },
@@ -64,13 +64,13 @@ function vendorTemplate() {
 
 const PERFORMER_TALENTS = ["Solo Music Artist", "Band / Group", "Singer", "Rapper / MC", "Spoken Word / Poet", "DJ", "Dancer / Dance Group", "Model", "Comedian", "Other"];
 function performerTemplate() {
-  const txt = (title, body) => ({ id: uid(), type: "text", title, body });
+  const txt = (title, hint) => ({ id: uid(), type: "text", title, body: "", hint });
   return {
     category: "performer",
     eventTitle: "Your Event Name",
     eventSubtitle: "Music & Performance Registration",
     footerText: "God bless, and see you at the show!",
-    terms: { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "Paste your full Music & Performance Terms & Conditions here." },
+    terms: { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "", hint: "Paste your full Music & Performance Terms & Conditions here." },
     blocks: [
       { id: uid(), type: "flyer", title: "Event Flyer", images: [] },
       txt("EVENT DETAILS", "This is a family friendly expo / art exhibition featuring local creative artists, crafters, designers, creative small business owners, authors, poets, musicians and more. It is an evening of networking, marketing, promotion and sales of creative products and services, with entertainment, food, drinks and fun.\n\nThis event is produced by [your company] to bring exposure to local talent and creative business owners!\n\nWe expect a large attendance and will advertise in local newspapers and on popular online social/event sites."),
@@ -91,7 +91,7 @@ function performerTemplate() {
         fld("Equipment You Will Bring", false, "textarea"), fld("Special Technical Needs", false, "textarea"),
         fld("How will you meet the performing requirement?", true, "select", false, ["I will bring at least 5 guests with pre-purchased tickets (perform free)", "I will pay the Performance Fee"]),
       ] },
-      { id: uid(), type: "rates", title: "PERFORMANCE FEE", note: "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)", optional: true, items: [rate("", "Performance Fee (refunded if 5+ guests attend)", 30)] },
+      { id: uid(), type: "rates", title: "PERFORMANCE FEE", note: "", noteHint: "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)", optional: true, items: [rate("", "Performance Fee (refunded if 5+ guests attend)", 30)] },
       { id: uid(), type: "fields", title: "ATTACHMENTS", fields: [fld("Attach photos, press kit or music/video samples", false, "file")] },
       { id: uid(), type: "fields", title: "", fields: [fld("How did you hear about this event?", false, "textarea")] },
       { id: uid(), type: "agreement", title: "AGREEMENT", body: "I have read, understood & accepted the terms, conditions, rules & regulations of this event. I understand that I must bring all equipment I need and remove it by the posted time.", checkboxLabel: "I agree to the terms above", signatureLabel: "Signature (type your full name)", titleLabel: "Title / Group Name", dateLabel: "Date" },
@@ -109,6 +109,36 @@ function performerTemplate() {
       feeNotice: "Heads up: if you pay through Stripe, a registration fee and a Stripe transaction fee may apply to your total. Other payment options may have their own fees.",
     },
   };
+}
+
+const SEED_BODIES = {
+  "EVENT DETAILS": "This is a family friendly expo / art exhibition featuring local creative artists, crafters, designers, creative small business owners, authors, poets, musicians and more. It is an evening of networking, marketing, promotion and sales of creative products and services, with entertainment, food, drinks and fun.\n\nThis event is produced by [your company] to bring exposure to local talent and creative business owners!\n\nWe expect a large attendance and will advertise in local newspapers and on popular online social/event sites.",
+  "EVENT LOCATION": "[Venue name]\n[Street address]\n[City, State ZIP]\n\n[Neighborhood description, closest subway/bus lines and parking directions.]",
+  "SETUP / BREAKDOWN": "The venue doors open at [time] for artists/performers who need to set up early. The event runs [start time] - [end time]. Performers get 15-30 minutes (depending on set time) to set up before their set and must remove all equipment from the premises by [time].",
+  "REGISTRATION / EVENT FEE": "To perform, either bring at least 5 guests who pre-purchase tickets before the day of the event (you perform free), or pay the Performance Fee.\n\nIf you pay the fee and at least 5 guests attend for you, your fee is refunded.\n\nIf you draw more than 10 guests, we pay you 1/2 of the door profits after the 10th.",
+  "TICKET & PROMO LINKS": "TICKETS: [link]\nFACEBOOK PROMO LINK: [link]\nWEBSITE: [link]\n\nIf you perform, please use these links to draw a crowd.",
+  "PERFORMER REQUIREMENTS": "Each performer must bring all equipment needed. We provide a stage and a back line. The DJ will have speakers, an amp and a mic for poets. Bands must bring their own mics, amps, tools, extension cords, etc. More information will be sent later as the event gets closer."
+};
+const SEED_NOTES = {
+  "TABLE/BOOTH RATES": "Early Bird fee due by [date]. On Time fee due by [date]. (Sample prices: edit them here.)",
+  "WALL RATES": "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee. (Sample prices: edit them here.)",
+  "PERFORMANCE FEE": "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)"
+};
+
+// Opening an older form: turn the old pasted instruction text into faint hints, and make sure it has the Terms card filled in
+function migrateForm(f) {
+  const cfg = { ...(f.config || {}) };
+  const isPerf = cfg.category === "performer";
+  const blocks = (cfg.blocks || []).map((b) => {
+    if (b.type === "text" && SEED_BODIES[b.title] && b.body === SEED_BODIES[b.title]) return { ...b, body: "", hint: SEED_BODIES[b.title] };
+    if (b.type === "rates" && SEED_NOTES[b.title] && b.note === SEED_NOTES[b.title]) return { ...b, note: "", noteHint: SEED_NOTES[b.title] };
+    return b;
+  });
+  let terms = cfg.terms;
+  const OLD = ["Paste your full Music & Performance Terms & Conditions here.", "Paste your full Vendor Terms & Conditions here."];
+  if (!terms) terms = isPerf ? { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "", hint: OLD[0] } : { buttonLabel: "Terms & Conditions", title: "Vendor Terms & Conditions", body: VENDOR_TERMS_SAMPLE };
+  else if (OLD.includes(terms.body)) terms = isPerf ? { ...terms, body: "", hint: terms.body } : { ...terms, body: VENDOR_TERMS_SAMPLE };
+  return { ...f, config: { ...cfg, blocks, terms } };
 }
 
 const Row = ({ children }) => <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>{children}</div>;
@@ -161,7 +191,7 @@ function BlockEditor({ block, onChange, setMsg }) {
       {block.type === "text" && (
         <>
           <label style={lbl}>Text</label>
-          <textarea style={{ ...inp, minHeight: 110 }} value={block.body || ""} onChange={(e) => set({ body: e.target.value })} />
+          <textarea style={{ ...inp, minHeight: 110 }} placeholder={block.hint || ""} value={block.body || ""} onChange={(e) => set({ body: e.target.value })} />
         </>
       )}
 
@@ -194,7 +224,7 @@ function BlockEditor({ block, onChange, setMsg }) {
       {block.type === "rates" && (
         <div>
           <label style={lbl}>Note under the title (dates, rules)</label>
-          <textarea style={{ ...inp, minHeight: 70 }} value={block.note || ""} onChange={(e) => set({ note: e.target.value })} />
+          <textarea style={{ ...inp, minHeight: 70 }} placeholder={block.noteHint || ""} value={block.note || ""} onChange={(e) => set({ note: e.target.value })} />
           <label style={{ fontSize: 13, display: "block", marginBottom: 10 }}><input type="checkbox" checked={!!block.optional} onChange={(e) => set({ optional: e.target.checked })} /> Optional (the person may choose nothing here)</label>
           {(block.items || []).map((it, i) => (
             <div key={it.id} style={{ background: "#fafafa", border: "1px solid #eee", borderRadius: 8, padding: 8, marginBottom: 8 }}>
@@ -408,7 +438,7 @@ export default function AdminEventRegistrationTab() {
           <label style={lbl}>Window title</label>
           <input style={inp} value={terms.title || ""} onChange={(e) => setTerms({ title: e.target.value })} />
           <label style={lbl}>Full terms text</label>
-          <textarea style={{ ...inp, minHeight: 220 }} value={terms.body || ""} onChange={(e) => setTerms({ body: e.target.value })} />
+          <textarea style={{ ...inp, minHeight: 220 }} placeholder={terms.hint || ""} value={terms.body || ""} onChange={(e) => setTerms({ body: e.target.value })} />
           <button type="button" style={btn(LIME)} onClick={() => { if (!terms.body || window.confirm("Replace the current terms text with the sample Vendor terms?")) setTerms({ body: VENDOR_TERMS_SAMPLE, title: terms.title || "Vendor Terms & Conditions", buttonLabel: terms.buttonLabel || "Terms & Conditions" }); }}>↧ Fill with the sample Vendor terms</button>
         </div>
 
@@ -457,7 +487,7 @@ export default function AdminEventRegistrationTab() {
           <div key={f.id} style={card}>
             <strong>{f.config?.category === "performer" ? "🎭" : "⭐"} {f.title}</strong> <span style={{ fontSize: 12, fontWeight: "bold", color: f.is_active ? "#15803d" : "#888" }}>{f.is_active ? "● OPEN" : "○ closed"}</span>
             <Row>
-              <button style={btn()} onClick={() => setEditing(f)}>Edit</button>
+              <button style={btn()} onClick={() => setEditing(migrateForm(f))}>Edit</button>
               <button style={btn(LIME)} onClick={() => openRegs(f)}>Registrations ({f.registration_count})</button>
               <button style={btn("#b91c1c")} onClick={() => remove(f)}>Delete</button>
             </Row>
