@@ -2,6 +2,7 @@
 // Saves a registration. The total is worked out HERE from the saved prices (never trusted from the phone).
 // Picking Stripe starts a Stripe Checkout; "verify" confirms the payment when the person comes back.
 import { createClient } from "@supabase/supabase-js";
+import { sendEmail, registrationEmail, recipients } from "../../lib/sendEmail";
 
 const clean = (v, max = 2000) => String(v ?? "").slice(0, max);
 
@@ -26,10 +27,17 @@ export default async function handler(req, res) {
       const session = await stripe.checkout.sessions.retrieve(sessionId);
       const regId = session.metadata?.registration_id;
       if (!regId) return res.status(400).json({ error: "That is not a registration payment." });
-      const { data: reg } = await admin.from("event_registrations").select("id, user_id, status, selections, total_cents, fee_cents, payment_method").eq("id", regId).maybeSingle();
+      const { data: reg } = await admin.from("event_registrations").select("id, user_id, status, selections, total_cents, fee_cents, payment_method, form_id, answers").eq("id", regId).maybeSingle();
       if (!reg || reg.user_id !== user.id) return res.status(403).json({ error: "That is not your registration." });
       const paid = session.payment_status === "paid";
-      if (paid && reg.status !== "paid") await admin.from("event_registrations").update({ status: "paid" }).eq("id", regId);
+      if (paid && reg.status !== "paid") {
+        await admin.from("event_registrations").update({ status: "paid" }).eq("id", regId);
+        const { data: f } = await admin.from("event_registration_forms").select("*").eq("id", reg.form_id).maybeSingle();
+        if (f) {
+          const mail = registrationEmail({ form: f, reg, kind: "paid", method: { label: reg.payment_method || "Card (Stripe)", kind: "stripe" } });
+          await sendEmail({ to: recipients(f, reg.answers, user.email), ...mail });
+        }
+      }
       return res.status(200).json({ ok: true, paid, receipt: { selections: reg.selections || [], total_cents: reg.total_cents || 0, fee_cents: reg.fee_cents || 0, payment_method: reg.payment_method || "" } });
     }
 
@@ -125,7 +133,7 @@ export default async function handler(req, res) {
           ...picked.map((p) => ({ quantity: p.qty, price_data: { currency: "usd", unit_amount: Math.round(p.price * 100), product_data: { name: `${p.group ? p.group + " - " : ""}${p.label}`.slice(0, 120) } } })),
           ...(feeCents > 0 ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: feeCents, product_data: { name: clean(payCfg.stripeFeeLabel || "Transaction fee", 80) } } }] : []),
         ],
-        ...(user.email ? { payment_intent_data: { receipt_email: user.email, description: clean(form.title, 120) } } : {}),
+        payment_intent_data: { description: clean(form.title, 120), ...(user.email && !process.env.RESEND_API_KEY ? { receipt_email: user.email } : {}) },
         metadata: { registration_id: reg.id, form_id: form.id },
         success_url: `${origin}/event-registration?form=${form.id}&paid=1&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/event-registration?form=${form.id}&canceled=1`,
@@ -134,7 +142,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, registrationId: reg.id, url: session.url, totalCents: chargeCents, feeCents });
     }
 
-    return res.status(200).json({ ok: true, registrationId: reg.id, totalCents, items: picked, method: method ? { label: method.label, kind: method.kind, detail: method.detail || "" } : null });
+    const methodInfo = method ? { label: method.label, kind: method.kind, detail: method.detail || "" } : null;
+    const mail = registrationEmail({ form, reg: { id: reg.id, selections: picked, total_cents: totalCents, fee_cents: feeCents }, kind: "received", method: methodInfo });
+    const sent = await sendEmail({ to: recipients(form, cleanAnswers, user.email), ...mail });
+    return res.status(200).json({ ok: true, registrationId: reg.id, totalCents, items: picked, method: methodInfo, emailed: !!sent.ok });
   } catch (err) {
     console.error("event-registration error:", err);
     return res.status(500).json({ error: "Something went wrong. Please try again." });
