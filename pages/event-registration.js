@@ -126,6 +126,7 @@ export default function EventRegistration() {
   const totalCents = Math.round(total * 100);
   const feeCents = chosen?.kind === "stripe" && totalCents > 0 ? Math.round((totalCents * (Number(pay.stripeFeePercent) || 0)) / 100) + Math.round((Number(pay.stripeFeeFlat) || 0) * 100) : 0;
   const grand = (totalCents + feeCents) / 100;
+  const agreed = blocks.filter((b) => b.type === "agreement").every((b) => answers[`agree:${b.id}`] === true);
   const orderLines = items.filter((it) => (qty[it.id] || 0) > 0).map((it) => ({ ...it, qty: qty[it.id] }));
 
   const setA = (k, v) => setAnswers((a) => ({ ...a, [k]: v }));
@@ -218,7 +219,7 @@ export default function EventRegistration() {
         </div>
       )}
 
-      {blocks.map((b) => (
+      {blocks.filter((b) => !(b.type === "text" && !(b.body || "").trim())).map((b) => (
         <div key={b.id} style={section}>
           {b.title && <h3 style={heading}>{b.title}</h3>}
 
@@ -302,7 +303,7 @@ export default function EventRegistration() {
               {cfg.terms?.body && <div><button onClick={() => setTermsOpen(true)} style={{ background: "white", border: `2px solid ${PURPLE}`, color: PURPLE, borderRadius: 10, padding: "9px 14px", fontWeight: "bold", cursor: "pointer", fontSize: 14, marginBottom: 12 }}>📜 {cfg.terms.buttonLabel || "Terms & Conditions"}</button></div>}
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, fontWeight: "bold", marginBottom: 12 }}>
                 <input type="checkbox" checked={answers[`agree:${b.id}`] === true} onChange={(e) => setA(`agree:${b.id}`, e.target.checked)} style={{ marginTop: 3, width: 18, height: 18 }} />
-                <span>{b.checkboxLabel || "I agree"}</span>
+                <span>{b.checkboxLabel || "I agree"} <span style={{ color: "#b91c1c" }}>*</span></span>
               </label>
               <label style={lbl}>{b.signatureLabel || "Authorized Signature"} <span style={{ color: "#b91c1c" }}>*</span></label>
               <input style={{ ...inp, marginBottom: 10, fontStyle: "italic" }} value={answers[`sig:${b.id}`] || ""} onChange={(e) => setA(`sig:${b.id}`, e.target.value)} />
@@ -336,7 +337,8 @@ export default function EventRegistration() {
       </div>
 
       {error && <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", color: "#b91c1c", borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 14, fontWeight: "bold" }}>❌ {error}</div>}
-      <button onClick={submit} disabled={busy || uploading || !user} style={{ width: "100%", background: !user ? "#bbb" : `linear-gradient(135deg, ${PURPLE}, ${LIME})`, color: "white", border: "none", borderRadius: 12, padding: 16, fontSize: 17, fontWeight: "bold", cursor: !user ? "not-allowed" : "pointer" }}>
+      {!agreed && <p style={{ color: "#b91c1c", fontSize: 13, fontWeight: "bold", margin: "0 0 8px" }}>⚠️ You must check the agreement box (after reading the terms) to register.</p>}
+      <button onClick={submit} disabled={busy || uploading || !user || !agreed} style={{ width: "100%", background: !user || !agreed ? "#bbb" : `linear-gradient(135deg, ${PURPLE}, ${LIME})`, color: "white", border: "none", borderRadius: 12, padding: 16, fontSize: 17, fontWeight: "bold", cursor: !user || !agreed ? "not-allowed" : "pointer" }}>
         {busy ? "Sending…" : chosen?.kind === "stripe" && total > 0 ? `Submit & pay ${money(grand)} by card` : "Submit registration"}
       </button>
       {cfg.footerText && <p style={{ textAlign: "center", color: "#666", marginTop: 20, letterSpacing: 0.5 }}>{cfg.footerText}</p>}
