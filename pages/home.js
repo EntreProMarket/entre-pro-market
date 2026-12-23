@@ -72,6 +72,18 @@ function parsePos(url) {
 }
 const COVER_ASPECT_RATIO = "8 / 5";
 
+// Gold star with a very thin red border (used on the Vendor Registration button and the Become a Vendor button)
+const starPts = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const ang = (Math.PI / 5) * i - Math.PI / 2; const rad = i % 2 ? r : R; return `${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`; }).join(" ");
+function StarIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ display: "block" }}>
+      <polygon points={starPts(50, 53, 46, 19)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+// Saved for later: the 🖍 crayon icon. Mirror it by giving its span className="reg-flip" (the CSS is kept in the style block).
+const CRAYON_ICON = "🖍️";
+
 export default function HomePage() {
   useForceLogoutIfExpired();
   const router = useRouter();
@@ -227,14 +239,17 @@ export default function HomePage() {
         .epm-badge-btn > span:last-child { font-size: 11px !important; }
         @media (min-width: 700px) { .epm-badge-btn { width: 112px !important; height: 112px !important; } .epm-badge-btn > span:first-child { font-size: 23px !important; } .epm-badge-btn > span:last-child { font-size: 14px !important; } }
         @media (min-width: 1100px) { .epm-badge-btn { width: 136px !important; height: 136px !important; } .epm-badge-btn > span:first-child { font-size: 28px !important; } .epm-badge-btn > span:last-child { font-size: 17px !important; } }
-        .reg-badge-row { justify-content: flex-start; gap: 16px; }
+        .reg-badge-row { justify-content: space-between; align-items: center; }
+        .reg-badge-btn.reg-vendor { margin-left: auto; }
+        @media (min-width: 700px) { .reg-badge-row { justify-content: center; gap: 56px; } .reg-badge-btn.reg-vendor { margin-left: 0; } }
+        .reg-badge-btn { display: block; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, #AABB23, #701890); border: 3px solid white; cursor: pointer; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
         .reg-badge-btn.reg-perf { background: linear-gradient(135deg, #701890, #AABB23); }
-        @media (min-width: 700px) { .reg-badge-row { justify-content: center; } }
-        .reg-badge-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, #AABB23, #701890); color: white; border: 3px solid white; cursor: pointer; font-weight: bold; line-height: 1.1; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
-        .reg-badge-btn .reg-pill { font-size: 30px; }
-        .reg-badge-btn .reg-txt { font-size: 10px; letter-spacing: 0.3px; }
-        @media (min-width: 700px) { .reg-badge-btn { width: 112px; height: 112px; } .reg-badge-btn .reg-pill { font-size: 40px; } .reg-badge-btn .reg-txt { font-size: 13px; } }
-        @media (min-width: 1100px) { .reg-badge-btn { width: 136px; height: 136px; } .reg-badge-btn .reg-pill { font-size: 48px; } .reg-badge-btn .reg-txt { font-size: 15px; } }
+        @media (min-width: 700px) { .reg-badge-btn { width: 112px; height: 112px; } }
+        @media (min-width: 1100px) { .reg-badge-btn { width: 136px; height: 136px; } }
+        .reg-svg { width: 100%; height: 100%; display: block; }
+        .reg-top { font-size: 12px; font-weight: 700; fill: #fff; letter-spacing: 0.4px; }
+        .reg-arc { font-family: "Comfortaa", "Quicksand", "Trebuchet MS", sans-serif; font-weight: 300; font-size: 10px; fill: #000; stroke: rgba(255,255,255,0.92); stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; }
+        .reg-flip { display: inline-block; transform: scaleX(-1); }
         @media (prefers-reduced-motion: reduce) { .reg-badge-btn { animation: none; } }
         .section-gap { height: 110px; }
         @media (min-width: 700px) { .section-gap { height: 138px; } }
@@ -254,7 +269,7 @@ export default function HomePage() {
         <img src="/logo-circle.png" alt="EntreProMarket" style={{ width: 110, height: 110, objectFit: "contain", borderRadius: "50%", flexShrink: 0 }} />
         <div style={{ display: "flex", flex: 1, marginLeft: 24, alignItems: "center", justifyContent: "space-between" }}>
           <div className="home-nav-btns">
-            <button onClick={() => router.push("/marketplace")} style={{ padding: "8px 16px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>🛒 Marketplace</button>
+            <button onClick={() => router.push("/marketplace")} style={{ padding: "8px 16px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}><span style={{ filter: "brightness(0)" }}>🛒</span> Marketplace</button>
             {profile?.role === "vendor" && <button onClick={() => router.push("/vendor-dashboard")} style={{ padding: "8px 16px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>📊 Dashboard</button>}
             {profile?.role === "organizer" && <button onClick={() => router.push("/organizer-dashboard")} style={{ padding: "8px 16px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>📊 Dashboard</button>}
             {profile?.is_admin && <button onClick={() => router.push("/admin")} style={{ padding: "8px 16px", backgroundColor: "#111", color: "white", border: "1px solid #701890", borderRadius: 20, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>🛠️ Admin Panel</button>}
@@ -275,7 +290,7 @@ export default function HomePage() {
               <p style={{ margin: 0, fontSize: 12, color: "#555" }}>Join as a Vendor or Organizer to unlock all features.</p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={() => router.push("/vendor-info")} style={{ padding: "8px 14px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, fontWeight: "bold", fontSize: 12, cursor: "pointer" }}>🛒 Become a Vendor</button>
+              <button onClick={() => router.push("/vendor-info")} style={{ padding: "8px 14px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 20, fontWeight: "bold", fontSize: 12, cursor: "pointer" }}><span style={{ filter: "brightness(0)" }}>🛒</span> Become a Vendor</button>
               <button onClick={() => router.push("/organizer-info")} style={{ padding: "8px 14px", backgroundColor: "#701890", color: "white", border: "none", borderRadius: 20, fontWeight: "bold", fontSize: 12, cursor: "pointer" }}>🎪 Become an Organizer</button>
             </div>
           </div>
@@ -286,7 +301,7 @@ export default function HomePage() {
           <p style={{ margin: "0 0 20px", opacity: 0.9, fontSize: 15 }}>Connecting vendors with event organizers</p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             <button onClick={() => router.push("/marketplace")} style={{ padding: "12px 24px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 8, fontWeight: "bold", cursor: "pointer", fontSize: 14 }}>🔍 Browse Vendors</button>
-            <button onClick={() => router.push("/vendor-info")} style={{ padding: "12px 24px", backgroundColor: "white", color: "#701890", border: "none", borderRadius: 8, fontWeight: "bold", cursor: "pointer", fontSize: 14 }}>🛒 Become a Vendor</button>
+            <button onClick={() => router.push("/vendor-info")} style={{ padding: "12px 24px", backgroundColor: "white", color: "#701890", border: "none", borderRadius: 8, fontWeight: "bold", cursor: "pointer", fontSize: 14, display: "inline-flex", alignItems: "center", gap: 8 }}><StarIcon size={20} /> Become a Vendor</button>
             <button onClick={() => router.push("/organizer-info")} style={{ padding: "12px 24px", backgroundColor: "rgba(255,255,255,0.2)", color: "white", border: "2px solid rgba(255,255,255,0.5)", borderRadius: 8, fontWeight: "bold", cursor: "pointer", fontSize: 14 }}>🎪 Become an Organizer</button>
           </div>
         </div>
@@ -362,18 +377,27 @@ export default function HomePage() {
           )}
         </div>
 
+        <style>{'@import url("https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400&display=swap");'}</style>
         {regKinds.vendor || regKinds.performer ? (
           <div className="epm-badge-row reg-badge-row">
-            {regKinds.vendor && (
-              <button className="reg-badge-btn" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration">
-                <span className="reg-pill">💊</span>
-                <span className="reg-txt">VENDOR</span>
+            {regKinds.performer && (
+              <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration" aria-label="Music & Performance Registration">
+                <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
+                  <defs><path id="reg-arc-p" d="M 13 50 A 37 37 0 0 0 87 50" /></defs>
+                  <text x="50" y="27" textAnchor="middle" className="reg-top">PERFORM</text>
+                  <text x="50" y="63" textAnchor="middle" fontSize="30">🎭</text>
+                  <text className="reg-arc"><textPath href="#reg-arc-p" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
+                </svg>
               </button>
             )}
-            {regKinds.performer && (
-              <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration">
-                <span className="reg-pill">🎭</span>
-                <span className="reg-txt">PERFORM</span>
+            {regKinds.vendor && (
+              <button className="reg-badge-btn reg-vendor" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration" aria-label="Vendor Registration">
+                <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
+                  <defs><path id="reg-arc-v" d="M 13 50 A 37 37 0 0 0 87 50" /></defs>
+                  <text x="50" y="27" textAnchor="middle" className="reg-top">VENDOR</text>
+                  <polygon points={starPts(50, 55, 21, 8.6)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.7" strokeLinejoin="round" />
+                  <text className="reg-arc"><textPath href="#reg-arc-v" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
+                </svg>
               </button>
             )}
           </div>
