@@ -157,7 +157,7 @@ export default function EventRegistration() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setError(j.error || "Something went wrong."); setBusy(false); return; }
       if (j.url) { window.location.assign(j.url); return; }
-      setDone({ total: j.totalCents, method: j.method, items: j.items || [] });
+      setDone({ total: j.totalCents, method: j.method, items: j.items || [], emailed: !!j.emailed });
       window.scrollTo(0, 0);
     } catch (e) { setError("Could not reach the server. Please try again."); }
     setBusy(false);
@@ -173,12 +173,13 @@ export default function EventRegistration() {
       <Shell>
         <Header cfg={cfg} />
         <div style={{ ...section, textAlign: "center" }}>
-          {done.paidNow ? (<><p style={{ fontSize: 42, margin: 0 }}>✅</p><h2 style={{ color: PURPLE }}>Payment received. You are registered!</h2>{done.receipt && <Receipt paid items={done.receipt.selections} feeCents={done.receipt.fee_cents} feeLabel={pay.stripeFeeLabel} />}<p style={{ fontSize: 13, color: "#666" }}>A receipt is also emailed to you by Stripe.</p></>)
+          {done.paidNow ? (<><p style={{ fontSize: 42, margin: 0 }}>✅</p><h2 style={{ color: PURPLE }}>Payment received. You are registered!</h2>{done.receipt && <Receipt paid items={done.receipt.selections} feeCents={done.receipt.fee_cents} feeLabel={pay.stripeFeeLabel} />}<p style={{ fontSize: 13, color: "#666" }}>A receipt is also emailed to you.</p></>)
             : done.pendingCard ? (<><p style={{ fontSize: 42, margin: 0 }}>⏳</p><h2 style={{ color: PURPLE }}>Registration received</h2><p>We could not confirm your card payment yet. It will be checked, and we will mark it paid once it clears.</p></>)
             : (<>
                 <p style={{ fontSize: 42, margin: 0 }}>🎉</p>
                 <h2 style={{ color: PURPLE }}>Registration received!</h2>
                 {(done.items || []).length > 0 && <Receipt items={done.items} />}
+                {done.emailed && <p style={{ fontSize: 13, color: "#666" }}>A confirmation was emailed to you.</p>}
                 {m && Number(amt) > 0 ? <p>Total: <strong>${amt}</strong>. Your registration shows as <strong>pending</strong> until your {m.label} payment is confirmed.</p> : <p>Thank you! We will be in touch.</p>}
                 {m?.kind === "cashapp" && m.detail && <a href={`https://cash.app/$${stripHandle(m.detail)}/${amt}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#00D632", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Cash App ({m.detail})</a>}
                 {m?.kind === "venmo" && m.detail && <a href={`https://venmo.com/${stripHandle(m.detail)}?txn=pay&amount=${amt}&note=${encodeURIComponent(form?.title || "Event registration")}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#008CFF", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Venmo ({m.detail})</a>}
@@ -198,7 +199,7 @@ export default function EventRegistration() {
         {forms.length > 1 ? (
           <div>{forms.map((f) => (
             <button key={f.id} onClick={() => window.location.assign(`/event-registration?form=${f.id}`)} style={{ ...section, display: "block", width: "100%", textAlign: "left", cursor: "pointer" }}>
-              <strong style={{ color: PURPLE }}>{f.config?.category === "performer" ? "🎭" : "💊"} {f.config?.eventTitle || f.title}</strong><div style={{ color: "#666", fontSize: 13 }}>{f.config?.eventSubtitle}</div>
+              <strong style={{ color: PURPLE }}>{f.config?.category === "performer" ? "🎭" : "⭐"} {f.config?.eventTitle || f.title}</strong><div style={{ color: "#666", fontSize: 13 }}>{f.config?.eventSubtitle}</div>
             </button>
           ))}</div>
         ) : <div style={{ ...section, textAlign: "center", color: "#666" }}>No event registration is open right now. Please check back soon!</div>}
