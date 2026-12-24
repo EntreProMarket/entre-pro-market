@@ -12,6 +12,9 @@ const section = { background: "white", border: "1px solid #e5e7eb", borderRadius
 const heading = { margin: "0 0 12px", fontSize: 16, color: PURPLE, borderBottom: `2px solid ${LIME}`, paddingBottom: 6, letterSpacing: 0.3 };
 const money = (n) => `$${Number(n || 0).toFixed(2)}`;
 const stripHandle = (d) => String(d || "").replace(/^[$@]/, "").trim();
+// [Bracketed] blanks are replaced by what Admin filled in (an empty blank shows nothing)
+const TOKEN_RE = /\[[^\]\n]+\]/g;
+const fillText = (s, fills) => { let i = -1; return String(s || "").replace(TOKEN_RE, (m) => { i += 1; return (fills && fills[`${i}:${m}`]) || ""; }); };
 
 function Header({ cfg }) {
   return (
@@ -27,7 +30,7 @@ function Shell({ children }) {
   return (
     <div style={{ minHeight: "100vh", background: "#faf7fc", padding: "16px 14px 60px" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <button onClick={() => window.location.assign("/home")} style={{ background: "none", border: "none", color: PURPLE, fontWeight: "bold", cursor: "pointer", fontSize: 14, padding: "6px 0" }}>← Back to Home</button>
+        <button onClick={() => window.location.assign("/home#reg-buttons")} style={{ background: "none", border: "none", color: PURPLE, fontWeight: "bold", cursor: "pointer", fontSize: 14, padding: "6px 0" }}>← Back to Home</button>
         {children}
       </div>
     </div>
@@ -186,7 +189,7 @@ export default function EventRegistration() {
                 {m?.kind === "venmo" && m.detail && <a href={`https://venmo.com/${stripHandle(m.detail)}?txn=pay&amount=${amt}&note=${encodeURIComponent(form?.title || "Event registration")}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#008CFF", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Venmo ({m.detail})</a>}
                 {m?.kind === "other" && m.detail && <p style={{ background: "#f3f4f6", padding: 12, borderRadius: 8, whiteSpace: "pre-wrap", textAlign: "left" }}>{m.detail}</p>}
               </>)}
-          <button onClick={() => window.location.assign("/home")} style={{ marginTop: 16, background: PURPLE, color: "white", border: "none", borderRadius: 10, padding: "12px 22px", fontWeight: "bold", cursor: "pointer" }}>Back to Home</button>
+          <button onClick={() => window.location.assign("/home#reg-buttons")} style={{ marginTop: 16, background: PURPLE, color: "white", border: "none", borderRadius: 10, padding: "12px 22px", fontWeight: "bold", cursor: "pointer" }}>Back to Home</button>
         </div>
         {cfg.footerText && <p style={{ textAlign: "center", color: "#666" }}>{cfg.footerText}</p>}
       </Shell>
@@ -219,7 +222,7 @@ export default function EventRegistration() {
         </div>
       )}
 
-      {blocks.filter((b) => !(b.type === "text" && !(b.body || "").trim())).map((b) => (
+      {blocks.filter((b) => !(b.type === "text" && !fillText(b.body, b.fills).trim())).map((b) => (
         <div key={b.id} style={section}>
           {b.title && <h3 style={heading}>{b.title}</h3>}
 
@@ -227,7 +230,7 @@ export default function EventRegistration() {
             <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt="Event flyer" style={{ width: "100%", height: "auto", display: "block", borderRadius: 8, marginBottom: 10 }} /></a>
           ))}
 
-          {b.type === "text" && <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{b.body}</p>}
+          {b.type === "text" && <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{fillText(b.body, b.fills)}</p>}
 
           {b.type === "fields" && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
@@ -276,7 +279,7 @@ export default function EventRegistration() {
 
           {b.type === "rates" && (
             <div>
-              {b.note && <p style={{ margin: "0 0 12px", fontSize: 13, color: "#b91c1c", whiteSpace: "pre-wrap" }}>{b.note}</p>}
+              {fillText(b.note, b.noteFills).trim() && <p style={{ margin: "0 0 12px", fontSize: 13, color: "#b91c1c", whiteSpace: "pre-wrap" }}>{fillText(b.note, b.noteFills)}</p>}
               {(b.items || []).map((it, i) => (
                 <div key={it.id}>
                   {it.group && it.group !== (b.items[i - 1]?.group || "") && <div style={{ fontWeight: "bold", margin: "12px 0 6px", color: "#555" }}>{it.group}</div>}
