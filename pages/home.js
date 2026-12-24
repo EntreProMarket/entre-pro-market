@@ -252,6 +252,8 @@ export default function HomePage() {
         .thumb-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; cursor: pointer; background: white; box-sizing: border-box; min-width: 0;  display:flex; flex-direction:column; height:100%;}
         .epm-badge-row { display: flex; justify-content: flex-end; margin-bottom: 10px; padding: 8px 6px; }
         @media (min-width: 700px) { .epm-badge-row { justify-content: center; } }
+        /* about 1/2 inch of space above and below each round-button row */
+        .epm-badge-row.gap-half { padding-top: 48px; padding-bottom: 48px; margin-bottom: 0; }
         .epm-badge-btn { animation: epmGlow 3.4s ease-in-out infinite; }
         .epm-badge-btn { width: 84px !important; height: 84px !important; }
         .epm-badge-btn > span:first-child { font-size: 17px !important; }
@@ -332,7 +334,7 @@ export default function HomePage() {
           <button onClick={() => router.push("/contact")} style={{ padding: "8px 16px", backgroundColor: "#AABB23", color: "white", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>Learn More</button>
         </div>
 
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: epmShopHasProducts ? 0 : 32 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>🔥 Featured Vendors</h2>
             <button onClick={() => router.push("/marketplace")} style={{ background: "none", border: "none", color: "#701890", cursor: "pointer", fontWeight: "bold", fontSize: 13 }}>See all →</button>
@@ -362,9 +364,9 @@ export default function HomePage() {
           )}
         </div>
 
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: regKinds.vendor || regKinds.performer ? 0 : 32 }}>
           {epmShopHasProducts && (
-            <div className="epm-badge-row">
+            <div className="epm-badge-row gap-half">
               <button
                 className="epm-badge-btn"
                 onClick={() => router.push("/epm-shop")}
@@ -397,7 +399,7 @@ export default function HomePage() {
 
         <style>{'@import url("https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400&display=swap");'}</style>
         {regKinds.vendor || regKinds.performer ? (
-          <div className="epm-badge-row reg-badge-row" id="reg-buttons">
+          <div className="epm-badge-row gap-half reg-badge-row" id="reg-buttons">
             {regKinds.vendor && (
               <button className="reg-badge-btn reg-vendor" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration" aria-label="Vendor Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
