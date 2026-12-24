@@ -32,13 +32,13 @@ function vendorTemplate() {
         fld("Company Name", true), fld("Contact Name", true), fld("Address"), fld("City", false, "text", true), fld("State", false, "text", true), fld("Zip", false, "text", true),
         fld("Phone", true, "phone"), fld("E-mail", true, "email"), fld("Website"), fld("Description & Genre of Product/Service", true, "textarea"), fld("Facebook, Instagram or Twitter Name"),
       ] },
-      { id: uid(), type: "rates", title: "TABLE/BOOTH RATES", note: "", noteHint: "Early Bird fee due by [date]. On Time fee due by [date]. (Sample prices: edit them here.)", items: [
+      { id: uid(), type: "rates", title: "TABLE/BOOTH RATES", note: "Early Bird fee due by [date]. On Time fee due by [date].", noteFills: {}, items: [
         rate("4 Hour (1/2 Day)", "Half Booth - Early Bird", 52), rate("4 Hour (1/2 Day)", "Half Booth - On Time", 60),
         rate("4 Hour (1/2 Day)", "Full Booth - Early Bird", 82), rate("4 Hour (1/2 Day)", "Full Booth - On Time", 90),
         rate("8 Hour (Full Day)", "Half Booth - Early Bird", 75), rate("8 Hour (Full Day)", "Half Booth - On Time", 85),
         rate("8 Hour (Full Day)", "Full Booth - Early Bird", 119), rate("8 Hour (Full Day)", "Full Booth - On Time", 130),
       ] },
-      { id: uid(), type: "rates", title: "WALL RATES", note: "", noteHint: "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee. (Sample prices: edit them here.)", optional: true, items: [
+      { id: uid(), type: "rates", title: "WALL RATES", note: "Early Bird fee due by [date]. On Time fee due by [date]. 4 Hour: 4 Entries (2 pieces at 24\"Wx50\"L max & 2 smaller pieces) or 2 Entries (1 piece at 48\"Wx50\"L max & 1 piece smaller than 24\"Wx50\"). 8 Hour: same entry options. All payments after these dates are LATE BIRD and require an additional $10 fee.", noteFills: {}, optional: true, items: [
         rate("4 Hour / Canvas Size Entry Options", "Early Bird", 32), rate("4 Hour / Canvas Size Entry Options", "On Time", 38),
         rate("8 Hour / Canvas Size Entry Options", "Early Bird", 42), rate("8 Hour / Canvas Size Entry Options", "On Time", 48),
       ] },
@@ -64,13 +64,13 @@ function vendorTemplate() {
 
 const PERFORMER_TALENTS = ["Solo Music Artist", "Band / Group", "Singer", "Rapper / MC", "Spoken Word / Poet", "DJ", "Dancer / Dance Group", "Model", "Comedian", "Other"];
 function performerTemplate() {
-  const txt = (title, hint) => ({ id: uid(), type: "text", title, body: "", hint });
+  const txt = (title, body) => ({ id: uid(), type: "text", title, body, fills: {} });
   return {
     category: "performer",
     eventTitle: "Your Event Name",
     eventSubtitle: "Music & Performance Registration",
     footerText: "God bless, and see you at the show!",
-    terms: { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "", hint: "Paste your full Music & Performance Terms & Conditions here." },
+    terms: { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: PERFORMER_TERMS_SAMPLE },
     blocks: [
       { id: uid(), type: "flyer", title: "Event Flyer", images: [] },
       txt("EVENT DETAILS", "This is a family friendly expo / art exhibition featuring local creative artists, crafters, designers, creative small business owners, authors, poets, musicians and more. It is an evening of networking, marketing, promotion and sales of creative products and services, with entertainment, food, drinks and fun.\n\nThis event is produced by [your company] to bring exposure to local talent and creative business owners!\n\nWe expect a large attendance and will advertise in local newspapers and on popular online social/event sites."),
@@ -91,7 +91,7 @@ function performerTemplate() {
         fld("Equipment You Will Bring", false, "textarea"), fld("Special Technical Needs", false, "textarea"),
         fld("How will you meet the performing requirement?", true, "select", false, ["I will bring at least 5 guests with pre-purchased tickets (perform free)", "I will pay the Performance Fee"]),
       ] },
-      { id: uid(), type: "rates", title: "PERFORMANCE FEE", note: "", noteHint: "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)", optional: true, items: [rate("", "Performance Fee (refunded if 5+ guests attend)", 30)] },
+      { id: uid(), type: "rates", title: "PERFORMANCE FEE", note: "Only if you are paying the fee instead of bringing 5 guests.", noteFills: {}, optional: true, items: [rate("", "Performance Fee (refunded if 5+ guests attend)", 30)] },
       { id: uid(), type: "fields", title: "ATTACHMENTS", fields: [fld("Attach photos, press kit or music/video samples", false, "file")] },
       { id: uid(), type: "fields", title: "", fields: [fld("How did you hear about this event?", false, "textarea")] },
       { id: uid(), type: "agreement", title: "AGREEMENT", body: "I have read, understood & accepted the terms, conditions, rules & regulations of this event. I understand that I must bring all equipment I need and remove it by the posted time.", checkboxLabel: "I agree to the terms above", signatureLabel: "Signature (type your full name)", titleLabel: "Title / Group Name", dateLabel: "Date" },
@@ -125,19 +125,53 @@ const SEED_NOTES = {
   "PERFORMANCE FEE": "Only if you are paying the fee instead of bringing 5 guests. (Sample price: edit it here.)"
 };
 
-// Opening an older form: turn the old pasted instruction text into faint hints, and make sure it has the Terms card filled in
+const PERFORMER_TERMS_SAMPLE = "PERFORMERS:\n\nEach Performer must bring all equipment as needed. This will be an acoustic/open mic and mildly amped audio show with a DJ. This will be a more personal style of performing for the Poets & Entertainers chosen to perform. Please see the\"REGISTRATION/EVENT FEE\" section for your requirements to perform. Other information will be sent to you later in a separate email as the event develops.\n\nREGISTRATION/EVENT FEE:\n\nPerformers: The requirement to perform at this event is either pay a $25 event fee or have at least 5 guests who pre-purchased tickets before the day of the event, (i.e. Performer sells tickets from our ticket link to at least 5 people who pre-purchase tickets before the day of the show (or cut-off date) or the Performer can pay $25 before cut-off date.\n\nTicket links will be available online soon and will be given to you in a separate email.\n\nDISCLAIMER:\n\nYou will be held responsible for all conditions regarding your personal property and merchandise. Meta4rikal Mindz, nor any of its colleagues, employees, business owners/partners or sponsors will be held accountable for any of your personal property, business practices, merchandise, etc. in any way (e.g. theft, damages, profit loss, etc.).\n\nAny property damages caused by you (the Vendor or Performer) will also not be a liability or the responsibility of Meta4rikal Mindz, nor any of its colleagues, employees, business owners/partners or sponsors. You, the Vendor or Performer will be held responsible (or even fined by the Property Owner and/or the Event Organizer for any damages you cause) for the space allotted (and/or for any damages that you cause anywhere in the building) during this event until 11:30PM (and/or until 6:30PM for Day Time Vendors) or until you remove all of your personal property and exit the venue's property (all Vendors).\n\nConsider this event as a privileged opportunity produced out of love to see you fully benefit from it. However, we cannot guarantee any certain results or be held accountable for your personal experience. Please treat everything as if it was your very own and everyone with the utmost respect....and lets all have an awesome and successful expo/trade show/art exhibit/network event!";
+
+// [Bracketed] words in a text become blanks Jay fills in (faint hint, Admin only)
+const TOKEN_RE = /\[[^\]\n]+\]/g;
+const tokensOf = (s) => String(s || "").match(TOKEN_RE) || [];
+
+function Blanks({ text, fills, onChange }) {
+  const toks = tokensOf(text);
+  if (!toks.length) return null;
+  const f = fills || {};
+  const empty = toks.filter((tk, i) => !f[`${i}:${tk}`]).length;
+  return (
+    <div style={{ background: "#faf5ff", border: "1px dashed #c4a1d6", borderRadius: 8, padding: 10, marginBottom: 10 }}>
+      <div style={{ fontSize: 12, fontWeight: "bold", color: PURPLE, marginBottom: 6 }}>✏️ Fill in the blanks. The faint text shows what goes there (only you see it){empty > 0 ? ` · ${empty} still empty` : " · all filled ✓"}</div>
+      {toks.map((tk, i) => {
+        const key = `${i}:${tk}`;
+        const common = { style: { ...inp, marginBottom: 6 }, placeholder: tk, value: f[key] || "", onChange: (e) => onChange({ ...f, [key]: e.target.value }) };
+        return tk.length > 32 ? <textarea key={key} {...common} /> : <input key={key} {...common} />;
+      })}
+    </div>
+  );
+}
+
+// Opening an older form: put the regular wording back as real text, and make sure the Terms card is filled in
 function migrateForm(f) {
   const cfg = { ...(f.config || {}) };
   const isPerf = cfg.category === "performer";
+  const cleanNote = (s) => String(s || "").replace(/\s*\(Sample prices?: edit (?:them|it) here\.\)/g, "");
   const blocks = (cfg.blocks || []).map((b) => {
-    if (b.type === "text" && SEED_BODIES[b.title] && b.body === SEED_BODIES[b.title]) return { ...b, body: "", hint: SEED_BODIES[b.title] };
-    if (b.type === "rates" && SEED_NOTES[b.title] && b.note === SEED_NOTES[b.title]) return { ...b, note: "", noteHint: SEED_NOTES[b.title] };
+    if (b.type === "text" && SEED_BODIES[b.title]) {
+      const { hint, ...rest } = b;
+      if (!b.body && hint === SEED_BODIES[b.title]) return { ...rest, body: SEED_BODIES[b.title], fills: b.fills || {} };
+      return { ...rest, fills: b.fills || {} };
+    }
+    if (b.type === "rates" && SEED_NOTES[b.title]) {
+      const { noteHint, ...rest } = b;
+      if (!b.note && noteHint === SEED_NOTES[b.title]) return { ...rest, note: cleanNote(SEED_NOTES[b.title]), noteFills: b.noteFills || {} };
+      if (b.note === SEED_NOTES[b.title]) return { ...rest, note: cleanNote(b.note), noteFills: b.noteFills || {} };
+      return { ...rest, noteFills: b.noteFills || {} };
+    }
     return b;
   });
-  let terms = cfg.terms;
+  const sample = isPerf ? PERFORMER_TERMS_SAMPLE : VENDOR_TERMS_SAMPLE;
   const OLD = ["Paste your full Music & Performance Terms & Conditions here.", "Paste your full Vendor Terms & Conditions here."];
-  if (!terms) terms = isPerf ? { buttonLabel: "Terms & Conditions", title: "Performer Terms & Conditions", body: "", hint: OLD[0] } : { buttonLabel: "Terms & Conditions", title: "Vendor Terms & Conditions", body: VENDOR_TERMS_SAMPLE };
-  else if (OLD.includes(terms.body)) terms = isPerf ? { ...terms, body: "", hint: terms.body } : { ...terms, body: VENDOR_TERMS_SAMPLE };
+  let terms = cfg.terms;
+  if (!terms) terms = { buttonLabel: "Terms & Conditions", title: isPerf ? "Performer Terms & Conditions" : "Vendor Terms & Conditions", body: sample };
+  else if (!terms.body || OLD.includes(terms.body)) { const { hint, ...rest } = terms; terms = { ...rest, body: sample }; }
   return { ...f, config: { ...cfg, blocks, terms } };
 }
 
@@ -190,8 +224,9 @@ function BlockEditor({ block, onChange, setMsg }) {
 
       {block.type === "text" && (
         <>
-          <label style={lbl}>Text</label>
-          <textarea style={{ ...inp, minHeight: 110 }} placeholder={block.hint || ""} value={block.body || ""} onChange={(e) => set({ body: e.target.value })} />
+          <label style={lbl}>Text (anything in [brackets] becomes a blank to fill in below it)</label>
+          <textarea style={{ ...inp, minHeight: 110 }} value={block.body || ""} onChange={(e) => set({ body: e.target.value })} />
+          <Blanks text={block.body} fills={block.fills} onChange={(fl) => set({ fills: fl })} />
         </>
       )}
 
@@ -224,7 +259,8 @@ function BlockEditor({ block, onChange, setMsg }) {
       {block.type === "rates" && (
         <div>
           <label style={lbl}>Note under the title (dates, rules)</label>
-          <textarea style={{ ...inp, minHeight: 70 }} placeholder={block.noteHint || ""} value={block.note || ""} onChange={(e) => set({ note: e.target.value })} />
+          <textarea style={{ ...inp, minHeight: 70 }} value={block.note || ""} onChange={(e) => set({ note: e.target.value })} />
+          <Blanks text={block.note} fills={block.noteFills} onChange={(fl) => set({ noteFills: fl })} />
           <label style={{ fontSize: 13, display: "block", marginBottom: 10 }}><input type="checkbox" checked={!!block.optional} onChange={(e) => set({ optional: e.target.checked })} /> Optional (the person may choose nothing here)</label>
           {(block.items || []).map((it, i) => (
             <div key={it.id} style={{ background: "#fafafa", border: "1px solid #eee", borderRadius: 8, padding: 8, marginBottom: 8 }}>
@@ -439,7 +475,7 @@ export default function AdminEventRegistrationTab() {
           <input style={inp} value={terms.title || ""} onChange={(e) => setTerms({ title: e.target.value })} />
           <label style={lbl}>Full terms text</label>
           <textarea style={{ ...inp, minHeight: 220 }} placeholder={terms.hint || ""} value={terms.body || ""} onChange={(e) => setTerms({ body: e.target.value })} />
-          <button type="button" style={btn(LIME)} onClick={() => { if (!terms.body || window.confirm("Replace the current terms text with the sample Vendor terms?")) setTerms({ body: VENDOR_TERMS_SAMPLE, title: terms.title || "Vendor Terms & Conditions", buttonLabel: terms.buttonLabel || "Terms & Conditions" }); }}>↧ Fill with the sample Vendor terms</button>
+          <button type="button" style={btn(LIME)} onClick={() => { const perf = cfg.category === "performer"; if (!terms.body || window.confirm("Replace the current terms text with the sample terms?")) setTerms({ body: perf ? PERFORMER_TERMS_SAMPLE : VENDOR_TERMS_SAMPLE, title: terms.title || (perf ? "Performer Terms & Conditions" : "Vendor Terms & Conditions"), buttonLabel: terms.buttonLabel || "Terms & Conditions" }); }}>{cfg.category === "performer" ? "↧ Fill with the sample Performer terms" : "↧ Fill with the sample Vendor terms"}</button>
         </div>
 
         <div style={card}>
