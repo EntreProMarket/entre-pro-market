@@ -83,6 +83,7 @@ function StarIcon({ size = 18 }) {
 }
 // Saved for later: the 🖍 crayon icon. Mirror it by giving its span className="reg-flip" (the CSS is kept in the style block).
 const CRAYON_ICON = "🖍️";
+let epmWantRegScroll = false;
 
 export default function HomePage() {
   useForceLogoutIfExpired();
@@ -110,11 +111,21 @@ export default function HomePage() {
   }, []);
   // Coming back from a registration page: land on the registration buttons instead of the top of Home
   useEffect(() => {
-    if (typeof window === "undefined" || window.location.hash !== "#reg-buttons") return;
-    if (!(regKinds.vendor || regKinds.performer)) return;
-    const go = () => { const el = document.getElementById("reg-buttons"); if (el) el.scrollIntoView({ block: "center" }); };
-    const timers = [0, 300, 900].map((ms) => setTimeout(go, ms));
-    return () => timers.forEach(clearTimeout);
+    let flag = false;
+    try { flag = window.sessionStorage.getItem("epmScrollTo") === "reg-buttons"; window.sessionStorage.removeItem("epmScrollTo"); } catch (e) {}
+    epmWantRegScroll = flag || window.location.hash === "#reg-buttons";
+  }, []);
+  useEffect(() => {
+    if (!epmWantRegScroll || !(regKinds.vendor || regKinds.performer)) return;
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    const go = () => { if (stopped) return; const el = document.getElementById("reg-buttons"); if (el) el.scrollIntoView({ block: "center" }); };
+    ["touchstart", "wheel", "mousedown", "keydown"].forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+    go();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(go) : null;
+    if (ro) ro.observe(document.body);
+    const done = setTimeout(() => { stopped = true; epmWantRegScroll = false; if (ro) ro.disconnect(); }, 6000);
+    return () => { clearTimeout(done); if (ro) ro.disconnect(); ["touchstart", "wheel", "mousedown", "keydown"].forEach((ev) => window.removeEventListener(ev, stop)); };
   }, [regKinds]);
 
   useEffect(() => {
@@ -390,9 +401,9 @@ export default function HomePage() {
             {regKinds.vendor && (
               <button className="reg-badge-btn reg-vendor" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration" aria-label="Vendor Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-v" d="M 7 50 A 43 43 0 0 0 93 50" /></defs>
-                  <text x="50" y="29" textAnchor="middle" className="reg-top">VENDOR</text>
-                  <polygon points={starPts(50, 58, 24, 9.8)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.8" strokeLinejoin="round" />
+                  <defs><path id="reg-arc-v" d="M 5.8 50 A 44.2 44.2 0 0 0 94.2 50" /><path id="reg-top-v" d="M 16 50 A 34 34 0 0 1 84 50" /></defs>
+                  <text className="reg-top"><textPath href="#reg-top-v" startOffset="50%" textAnchor="middle">VENDOR</textPath></text>
+                  <polygon points={starPts(50, 52, 22, 9)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.8" strokeLinejoin="round" />
                   <text className="reg-arc"><textPath href="#reg-arc-v" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
                 </svg>
               </button>
@@ -400,9 +411,9 @@ export default function HomePage() {
             {regKinds.performer && (
               <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration" aria-label="Music & Performance Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-p" d="M 7 50 A 43 43 0 0 0 93 50" /></defs>
-                  <text x="50" y="29" textAnchor="middle" className="reg-top">PERFORM</text>
-                  <text x="50" y="76" textAnchor="middle" fontSize="42">🎭</text>
+                  <defs><path id="reg-arc-p" d="M 5.8 50 A 44.2 44.2 0 0 0 94.2 50" /><path id="reg-top-p" d="M 16 50 A 34 34 0 0 1 84 50" /></defs>
+                  <text className="reg-top"><textPath href="#reg-top-p" startOffset="50%" textAnchor="middle">PERFORM</textPath></text>
+                  <text x="50" y="64" textAnchor="middle" fontSize="38">🎭</text>
                   <text className="reg-arc"><textPath href="#reg-arc-p" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
                 </svg>
               </button>
