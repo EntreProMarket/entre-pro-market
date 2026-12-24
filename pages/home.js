@@ -108,6 +108,14 @@ export default function HomePage() {
       });
     });
   }, []);
+  // Coming back from a registration page: land on the registration buttons instead of the top of Home
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#reg-buttons") return;
+    if (!(regKinds.vendor || regKinds.performer)) return;
+    const go = () => { const el = document.getElementById("reg-buttons"); if (el) el.scrollIntoView({ block: "center" }); };
+    const timers = [0, 300, 900].map((ms) => setTimeout(go, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [regKinds]);
 
   useEffect(() => {
     const load = async () => {
@@ -240,14 +248,14 @@ export default function HomePage() {
         @media (min-width: 700px) { .epm-badge-btn { width: 112px !important; height: 112px !important; } .epm-badge-btn > span:first-child { font-size: 23px !important; } .epm-badge-btn > span:last-child { font-size: 14px !important; } }
         @media (min-width: 1100px) { .epm-badge-btn { width: 136px !important; height: 136px !important; } .epm-badge-btn > span:first-child { font-size: 28px !important; } .epm-badge-btn > span:last-child { font-size: 17px !important; } }
         .reg-badge-row { justify-content: space-between; align-items: center; }
-        .reg-badge-btn.reg-vendor { margin-left: auto; }
-        @media (min-width: 700px) { .reg-badge-row { justify-content: center; gap: 56px; } .reg-badge-btn.reg-vendor { margin-left: 0; } }
+        .reg-badge-btn.reg-perf { margin-left: auto; }
+        @media (min-width: 700px) { .reg-badge-row { justify-content: center; gap: 56px; } .reg-badge-btn.reg-perf { margin-left: 0; } }
         .reg-badge-btn { display: block; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(180deg, #701890 0%, #701890 38%, #AABB23 78%, #AABB23 100%); border: 3px solid white; cursor: pointer; padding: 0; animation: epmGlow 3.4s ease-in-out infinite; }
         @media (min-width: 700px) { .reg-badge-btn { width: 112px; height: 112px; } }
         @media (min-width: 1100px) { .reg-badge-btn { width: 136px; height: 136px; } }
         .reg-svg { width: 100%; height: 100%; display: block; }
-        .reg-top { font-size: 14px; font-weight: 700; fill: #fff; letter-spacing: 0.3px; }
-        .reg-arc { font-family: "Comfortaa", "Quicksand", "Trebuchet MS", sans-serif; font-weight: 300; font-size: 9px; fill: #000; letter-spacing: 0.2px; }
+        .reg-top { font-size: 13px; font-weight: 700; fill: #fff; letter-spacing: 0.3px; }
+        .reg-arc { font-family: "Comfortaa", "Quicksand", "Trebuchet MS", sans-serif; font-weight: 300; font-size: 10px; fill: #000; letter-spacing: 0.2px; }
         .reg-flip { display: inline-block; transform: scaleX(-1); }
         @media (prefers-reduced-motion: reduce) { .reg-badge-btn { animation: none; } }
         .section-gap { height: 110px; }
@@ -378,24 +386,24 @@ export default function HomePage() {
 
         <style>{'@import url("https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400&display=swap");'}</style>
         {regKinds.vendor || regKinds.performer ? (
-          <div className="epm-badge-row reg-badge-row">
-            {regKinds.performer && (
-              <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration" aria-label="Music & Performance Registration">
-                <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-p" d="M 9 50 A 41 41 0 0 0 91 50" /></defs>
-                  <text x="50" y="24" textAnchor="middle" className="reg-top">PERFORM</text>
-                  <text x="50" y="68" textAnchor="middle" fontSize="44">🎭</text>
-                  <text className="reg-arc"><textPath href="#reg-arc-p" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
-                </svg>
-              </button>
-            )}
+          <div className="epm-badge-row reg-badge-row" id="reg-buttons">
             {regKinds.vendor && (
               <button className="reg-badge-btn reg-vendor" onClick={() => router.push("/event-registration?type=vendor")} title="Vendor Registration" aria-label="Vendor Registration">
                 <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
-                  <defs><path id="reg-arc-v" d="M 9 50 A 41 41 0 0 0 91 50" /></defs>
-                  <text x="50" y="24" textAnchor="middle" className="reg-top">VENDOR</text>
-                  <polygon points={starPts(50, 54, 27, 11)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.8" strokeLinejoin="round" />
+                  <defs><path id="reg-arc-v" d="M 7 50 A 43 43 0 0 0 93 50" /></defs>
+                  <text x="50" y="29" textAnchor="middle" className="reg-top">VENDOR</text>
+                  <polygon points={starPts(50, 58, 24, 9.8)} fill="#FFD43B" stroke="#E11D2E" strokeWidth="0.8" strokeLinejoin="round" />
                   <text className="reg-arc"><textPath href="#reg-arc-v" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
+                </svg>
+              </button>
+            )}
+            {regKinds.performer && (
+              <button className="reg-badge-btn reg-perf" onClick={() => router.push("/event-registration?type=performer")} title="Music & Performance Registration" aria-label="Music & Performance Registration">
+                <svg viewBox="0 0 100 100" className="reg-svg" aria-hidden="true">
+                  <defs><path id="reg-arc-p" d="M 7 50 A 43 43 0 0 0 93 50" /></defs>
+                  <text x="50" y="29" textAnchor="middle" className="reg-top">PERFORM</text>
+                  <text x="50" y="76" textAnchor="middle" fontSize="42">🎭</text>
+                  <text className="reg-arc"><textPath href="#reg-arc-p" startOffset="50%" textAnchor="middle">REGISTRATION</textPath></text>
                 </svg>
               </button>
             )}
