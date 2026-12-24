@@ -14,6 +14,7 @@ const money = (n) => `$${Number(n || 0).toFixed(2)}`;
 const stripHandle = (d) => String(d || "").replace(/^[$@]/, "").trim();
 // [Bracketed] blanks are replaced by what Admin filled in (an empty blank shows nothing)
 const TOKEN_RE = /\[[^\]\n]+\]/g;
+const goHome = () => { try { window.sessionStorage.setItem("epmScrollTo", "reg-buttons"); } catch (e) {} window.location.assign("/home#reg-buttons"); };
 const fillText = (s, fills) => { let i = -1; return String(s || "").replace(TOKEN_RE, (m) => { i += 1; return (fills && fills[`${i}:${m}`]) || ""; }); };
 
 function Header({ cfg }) {
@@ -30,7 +31,7 @@ function Shell({ children }) {
   return (
     <div style={{ minHeight: "100vh", background: "#faf7fc", padding: "16px 14px 60px" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <button onClick={() => window.location.assign("/home#reg-buttons")} style={{ background: "none", border: "none", color: PURPLE, fontWeight: "bold", cursor: "pointer", fontSize: 14, padding: "6px 0" }}>← Back to Home</button>
+        <button onClick={goHome} style={{ background: "none", border: "none", color: PURPLE, fontWeight: "bold", cursor: "pointer", fontSize: 14, padding: "6px 0" }}>← Back to Home</button>
         {children}
       </div>
     </div>
@@ -189,7 +190,7 @@ export default function EventRegistration() {
                 {m?.kind === "venmo" && m.detail && <a href={`https://venmo.com/${stripHandle(m.detail)}?txn=pay&amount=${amt}&note=${encodeURIComponent(form?.title || "Event registration")}`} target="_blank" rel="noreferrer" style={{ display: "inline-block", background: "#008CFF", color: "white", fontWeight: "bold", padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Pay ${amt} on Venmo ({m.detail})</a>}
                 {m?.kind === "other" && m.detail && <p style={{ background: "#f3f4f6", padding: 12, borderRadius: 8, whiteSpace: "pre-wrap", textAlign: "left" }}>{m.detail}</p>}
               </>)}
-          <button onClick={() => window.location.assign("/home#reg-buttons")} style={{ marginTop: 16, background: PURPLE, color: "white", border: "none", borderRadius: 10, padding: "12px 22px", fontWeight: "bold", cursor: "pointer" }}>Back to Home</button>
+          <button onClick={goHome} style={{ marginTop: 16, background: PURPLE, color: "white", border: "none", borderRadius: 10, padding: "12px 22px", fontWeight: "bold", cursor: "pointer" }}>Back to Home</button>
         </div>
         {cfg.footerText && <p style={{ textAlign: "center", color: "#666" }}>{cfg.footerText}</p>}
       </Shell>
