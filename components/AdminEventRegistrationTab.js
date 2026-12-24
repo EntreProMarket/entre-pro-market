@@ -361,6 +361,33 @@ export default function AdminEventRegistrationTab() {
   const terms = cfg.terms || {};
   const setTerms = (patch) => setCfg({ terms: { ...terms, ...patch } });
 
+  const exportCsv = () => {
+    const blocks = viewing.config?.blocks || [];
+    const cols = [];
+    for (const b of blocks) {
+      for (const f of b.fields || []) if (f.kind !== "file") cols.push({ key: f.id, label: f.label });
+      if (b.type === "agreement") cols.push({ key: `sig:${b.id}`, label: b.signatureLabel || "Signature" }, { key: `sigtitle:${b.id}`, label: b.titleLabel || "Title" }, { key: `sigdate:${b.id}`, label: b.dateLabel || "Date" }, { key: `agree:${b.id}`, label: "Agreed to terms" });
+    }
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Date", "Account name", "Account email", "Status", "Payment method", "Subtotal", "Card fee", "Total", "Chosen options", ...cols.map((c) => c.label), "Attachments (links expire in 1 hour)"];
+    const rows = regs.map((r) => {
+      const ans = r.answers || {};
+      return [
+        new Date(r.created_at).toLocaleString(), r.account_name, r.account_email, r.status, r.payment_method || "",
+        ((r.total_cents || 0) / 100).toFixed(2), ((r.fee_cents || 0) / 100).toFixed(2), (((r.total_cents || 0) + (r.fee_cents || 0)) / 100).toFixed(2),
+        (r.selections || []).map((s) => `${s.group ? s.group + " - " : ""}${s.label} x${s.qty} ($${(s.price * s.qty).toFixed(2)})`).join("; "),
+        ...cols.map((c) => { const v = ans[c.key]; return v === true ? "Yes" : Array.isArray(v) ? v.join("; ") : v ?? ""; }),
+        (r.attachments || []).map((x) => `${x.name}${x.url ? " " + x.url : ""}`).join(" | "),
+      ].map(q).join(",");
+    });
+    const csv = "\ufeff" + [head.map(q).join(","), ...rows].join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${(viewing.title || "registrations").replace(/[^a-z0-9]+/gi, "-")}-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  };
+
   // ───────── Registrations list ─────────
   if (viewing) {
     const blocks = viewing.config?.blocks || [];
@@ -378,6 +405,7 @@ export default function AdminEventRegistrationTab() {
       <div>
         <button style={mini} onClick={() => setViewing(null)}>← Back</button>
         <h3 style={{ margin: "12px 0" }}>Registrations: {viewing.title} ({regs.length})</h3>
+        <Row><button style={btn(LIME)} disabled={!regs.length} onClick={exportCsv}>⬇ Download spreadsheet (CSV)</button></Row>
         {msg && <p style={{ background: "#f3f4f6", padding: 10, borderRadius: 8 }}>{msg}</p>}
         {regs.length === 0 && <p style={{ color: "#888" }}>No registrations yet.</p>}
         {regs.map((r) => (
